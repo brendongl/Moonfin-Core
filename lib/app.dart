@@ -668,6 +668,7 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
       return true;
     }
     if (!appRouter.canPop()) {
+      if (_leaveAuthScreen()) return true;
       if (!_leaveAdminArea() && !_exitDialogShowing) {
         _exitDialogShowing = true;
         unawaited(_showExitConfirmation());
@@ -675,6 +676,18 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
       return true;
     }
     return false;
+  }
+
+  /// Sipflix fork: BACK on a sign-in screen goes to the previous sign-in
+  /// screen, like its on-screen Back button, instead of offering to exit.
+  /// Only the server list (the root of the flow) still offers exit.
+  bool _leaveAuthScreen() {
+    final matches = appRouter.routerDelegate.currentConfiguration;
+    if (matches.matches.isEmpty) return false;
+    final target = Destinations.authBackTarget(matches.uri);
+    if (target == null) return false;
+    appRouter.go(target);
+    return true;
   }
 
   // Sipflix fork: Android follows a BACK key with a popRoute call. The key
@@ -860,9 +873,12 @@ class _GlobalShortcutScopeState extends State<_GlobalShortcutScope>
       } else if (!_exitDialogShowing) {
         // A server remote only navigates, it can't quit the app it's driving.
         if (fromRemote) return true;
+        // Android follows goBack with popRoute, and didPopRoute leaves the
+        // sign-in screen from there.
         if (PlatformDetection.isAndroid && key == LogicalKeyboardKey.goBack) {
           return true;
         }
+        if (_leaveAuthScreen()) return true;
         if (_leaveAdminArea()) return true;
         _exitDialogShowing = true;
         unawaited(_showExitConfirmation());

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:server_core/server_core.dart';
 
@@ -27,6 +29,16 @@ class MediaBarViewModel extends ChangeNotifier {
   final _ratingsInFlight = <String>{};
   bool _isLoading = false;
   int _loadGeneration = 0;
+
+  /// Sipflix fork: a strip that failed to load (often a slow first request
+  /// right after sign-in) tries again by itself a couple of times instead of
+  /// waiting for the viewer to find the Retry button.
+  static const maxAutoRetries = 2;
+  @visibleForTesting
+  static Duration autoRetryDelay = const Duration(seconds: 8);
+  int _autoRetries = 0;
+  Timer? _autoRetryTimer;
+  bool _disposed = false;
 
   String get baseUrl => _client.baseUrl;
 
@@ -137,6 +149,8 @@ class MediaBarViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    _autoRetryTimer?.cancel();
     _prefs.removeListener(_onPrefsChanged);
     super.dispose();
   }
@@ -179,7 +193,15 @@ class MediaBarViewModel extends ChangeNotifier {
       notifyListeners();
 
       if (_state is MediaBarReady) {
+        _autoRetries = 0;
         _loadRatings((_state as MediaBarReady).items);
+      } else if (_state is MediaBarError && _autoRetries < maxAutoRetries) {
+        _autoRetries++;
+        _autoRetryTimer?.cancel();
+        _autoRetryTimer = Timer(autoRetryDelay, () {
+          if (_disposed || _state is! MediaBarError) return;
+          unawaited(load(force: true));
+        });
       }
     } finally {
       _isLoading = false;

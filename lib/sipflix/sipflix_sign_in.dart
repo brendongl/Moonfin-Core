@@ -34,6 +34,21 @@ class SipflixSavedAccount {
   final PrivateUser user;
 }
 
+/// What Settings > Switch server ended in.
+enum SipflixSwitchOutcome {
+  /// The box is now signed in to the chosen server.
+  switched,
+
+  /// The chosen server is the one already in use.
+  alreadyThere,
+
+  /// Nothing stored gets in there; the customer has to sign in to it.
+  needsSignIn,
+
+  /// The chosen server could not be reached.
+  unreachable,
+}
+
 class SipflixSignIn {
   final SipflixAccountProbe _probe;
   final ServerRepository _serverRepo;
@@ -160,6 +175,58 @@ class SipflixSignIn {
       }
     }
     return ok;
+  }
+
+  /// Settings > Switch server: move this box to [target].
+  ///
+  /// Tries, in order, an account already saved on [target] (its own token),
+  /// then the current account's stored credentials on [target] only. When
+  /// neither gets in, the target's record is made sure to exist so the caller
+  /// can open its sign-in screen. The current session is never signed out,
+  /// so backing out of that sign-in leaves the box where it was.
+  Future<SipflixSwitchOutcome> switchTo(SipflixServerDef target) async {
+    await _serverRepo.loadStoredServers();
+    final active = _sessionRepo.activeServerId;
+    if (active == target.recordId) return SipflixSwitchOutcome.alreadyThere;
+
+    for (final account in savedAccounts) {
+      if (account.server.id != target.recordId) continue;
+      if (await connectSaved(account)) return SipflixSwitchOutcome.switched;
+    }
+
+    final creds = await vault.read(serverId: active);
+    if (creds != null) {
+      final results = await probe(
+        creds.username,
+        creds.password,
+        servers: [target],
+      );
+      final accepted = [
+        for (final r in results)
+          if (r.outcome == SipflixProbeOutcome.accepted) r,
+      ];
+      if (accepted.isNotEmpty) {
+        final chosen = accepted.first;
+        await release(accepted.skip(1));
+        if (await connect(
+          chosen,
+          username: creds.username,
+          password: creds.password,
+        )) {
+          return SipflixSwitchOutcome.switched;
+        }
+      } else if (results.isNotEmpty &&
+          results.every((r) => r.outcome == SipflixProbeOutcome.unreachable)) {
+        return SipflixSwitchOutcome.unreachable;
+      }
+    }
+
+    final existing = _authStore.getServer(target.recordId);
+    if (existing == null) {
+      await _authStore.putServer(target.toRecord());
+      await _serverRepo.loadStoredServers();
+    }
+    return SipflixSwitchOutcome.needsSignIn;
   }
 
   /// Make [chosen] this box's server and sign in with its probe token.
@@ -302,12 +369,15 @@ Future<String?> runSipflixSignIn(
   bool Function()? isCancelled,
   Future<SipflixProbeResult?> Function(BuildContext, List<SipflixProbeResult>)?
   pickServer,
+  List<SipflixServerDef>? servers,
 }) async {
   final flow = signIn ?? SipflixSignIn.fromGetIt();
   bool cancelled() => !context.mounted || (isCancelled?.call() ?? false);
   const closed = 'The TV sign-in attempt ended. Open a new QR code.';
   if (cancelled()) return closed;
-  final results = await flow.probe(username, password);
+  final results = servers == null
+      ? await flow.probe(username, password)
+      : await flow.probe(username, password, servers: servers);
   final verdict = SipflixAccountProbe.classify(results);
 
   switch (verdict) {
@@ -382,8 +452,64 @@ Future<String?> runSipflixSignIn(
   }
 }
 
-/// Settings > Switch server. Moves a multi-server account to another server,
-/// after warning that favourites and watch history stay behind.
+/// The sign-in route for [def] opened from Settings > Switch server: sign-in
+/// asks only that server, and BACK returns to the session still running.
+String sipflixSwitchSignInRoute(SipflixServerDef def) =>
+    '${Destinations.login}?serverId=${def.recordId}&noUsers=true'
+    '&${SipflixSwitchRoute.param}=1';
+
+/// Query flag carried by the sign-in screens when they were opened from
+/// Settings > Switch server.
+class SipflixSwitchRoute {
+  SipflixSwitchRoute._();
+  static const param = 'switch';
+  static bool isSwitch(Uri uri) => uri.queryParameters[param] == '1';
+}
+
+/// Lists every Sipflix server and returns the one picked, or null.
+Future<SipflixServerDef?> showSipflixSwitchServerPicker(
+  BuildContext context, {
+  String? currentKey,
+  Set<String> signedInKeys = const {},
+}) {
+  final firstOther = SipflixServers.all.firstWhere(
+    (d) => d.key != currentKey,
+    orElse: () => SipflixServers.all.first,
+  );
+  return showFocusRestoringDialog<SipflixServerDef>(
+    context: context,
+    builder: (ctx) => AlertDialog.adaptive(
+      title: const Text('Switch server'),
+      content: const Text(
+        'Choose the server to use. Favourites and watch history are kept '
+        'separately on each.',
+      ),
+      actions: [
+        for (final def in SipflixServers.all)
+          adaptiveDialogAction(
+            autofocus: def == firstOther,
+            onPressed: () => Navigator.of(ctx).pop(def),
+            child: Text(
+              def.key == currentKey
+                  ? '${def.name} (current)'
+                  : signedInKeys.contains(def.key)
+                  ? '${def.name} (signed in)'
+                  : def.name,
+            ),
+          ),
+        adaptiveDialogAction(
+          onPressed: () => Navigator.of(ctx).pop(),
+          child: const Text('Cancel'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Settings > Switch server. Lists the Sipflix servers, moves the box to the
+/// one picked using a saved account or the stored credentials, and otherwise
+/// opens that server's sign-in. Warns first that favourites and watch history
+/// stay behind.
 Future<void> runSipflixSwitchServer(BuildContext context) async {
   final flow = SipflixSignIn.fromGetIt();
   final current = flow.currentRecord;
@@ -419,136 +545,41 @@ Future<void> runSipflixSwitchServer(BuildContext context) async {
   final root = appRouter.routerDelegate.navigatorKey.currentContext;
   if (root == null || !root.mounted) return;
 
-  final saved = flow.savedAccounts;
-  if (saved.isNotEmpty) {
-    var addAccount = false;
-    final picked = await showFocusRestoringDialog<SipflixSavedAccount>(
-      context: root,
-      builder: (ctx) => AlertDialog.adaptive(
-        title: const Text('Choose an account'),
-        content: const Text(
-          'Each server keeps its own favourites and watch history.',
-        ),
-        actions: [
-          for (final account in saved)
-            adaptiveDialogAction(
-              onPressed: () => Navigator.of(ctx).pop(account),
-              child: Text('${account.server.name} — ${account.user.name}'),
-            ),
-          adaptiveDialogAction(
-            onPressed: () {
-              addAccount = true;
-              Navigator.of(ctx).pop();
-            },
-            child: const Text('Sign in to another account'),
-          ),
-          adaptiveDialogAction(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-        ],
-      ),
-    );
-    if (addAccount) {
-      appRouter.go(
-        '${Destinations.qrLogin}?serverId=${current?.id ?? SipflixServers.serverId}',
-      );
-      return;
-    }
-    if (picked == null) return;
-    if (await flow.connectSaved(picked)) {
-      appRouter.go(Destinations.home);
-    } else if (root.mounted) {
-      ScaffoldMessenger.maybeOf(root)?.showSnackBar(
-        const SnackBar(
-          content: Text('Could not switch accounts. Please sign in again.'),
-        ),
-      );
-    }
-    return;
-  }
-
-  final creds = await flow.vault.read(serverId: current?.id);
-  if (creds == null || currentDef == null) {
-    // Nothing stored to ask the other servers with: sign in again, which asks
-    // every server and offers the choice.
-    appRouter.go(
-      '${Destinations.qrLogin}?serverId=${current?.id ?? SipflixServers.serverId}',
-    );
-    return;
-  }
-
+  final signedIn = <String>{
+    for (final account in flow.savedAccounts)
+      if (SipflixServers.defForServer(account.server) case final def?) def.key,
+  };
+  final target = await showSipflixSwitchServerPicker(
+    root,
+    currentKey: currentDef?.key,
+    signedInKeys: signedIn,
+  );
+  if (target == null || target.key == currentDef?.key) return;
   if (!root.mounted) return;
+
   final messenger = ScaffoldMessenger.maybeOf(root);
   messenger?.showSnackBar(
-    const SnackBar(content: Text('Checking which servers your account is on…')),
+    SnackBar(content: Text('Connecting to ${target.name}…')),
   );
-
-  // Never probe the current server: a fresh login there could replace the
-  // token this session is running on. It is known to hold the account.
-  final others = [
-    for (final d in SipflixServers.all)
-      if (d.key != currentDef.key) d,
-  ];
-  final results = await flow.probe(
-    creds.username,
-    creds.password,
-    servers: others,
-  );
-  final accepted = results
-      .where((r) => r.outcome == SipflixProbeOutcome.accepted)
-      .toList();
-  if (!root.mounted) {
-    await flow.release(accepted);
-    return;
-  }
-
-  if (accepted.isEmpty) {
-    final anyDown = results.any(
-      (r) => r.outcome == SipflixProbeOutcome.unreachable,
-    );
-    messenger?.showSnackBar(
-      SnackBar(
-        content: Text(
-          anyDown
-              ? SipflixSignInFailure.unreachable.message
-              : 'Your account is only on ${currentDef.name}.',
-        ),
-      ),
-    );
-    return;
-  }
-
-  final chosen = await showSipflixServerPicker(root, [
-    SipflixProbeResult(
-      server: currentDef,
-      outcome: SipflixProbeOutcome.accepted,
-    ),
-    ...accepted,
-  ], currentKey: currentDef.key);
-  if (chosen == null || chosen.server.key == currentDef.key) {
-    await flow.release(accepted);
-    return;
-  }
-  for (final other in accepted.where((r) => r != chosen)) {
-    if (!await flow.remember(
-      other,
-      username: creds.username,
-      password: creds.password,
-    )) {
-      await flow.release([other]);
-    }
-  }
-  final ok = await flow.connect(
-    chosen,
-    username: creds.username,
-    password: creds.password,
-  );
-  if (!ok) {
+  final SipflixSwitchOutcome outcome;
+  try {
+    outcome = await flow.switchTo(target);
+  } catch (_) {
     messenger?.showSnackBar(
       const SnackBar(content: Text('Switching failed. Please try again.')),
     );
     return;
   }
-  appRouter.go(Destinations.home);
+  switch (outcome) {
+    case SipflixSwitchOutcome.switched:
+      appRouter.go(Destinations.home);
+    case SipflixSwitchOutcome.alreadyThere:
+      return;
+    case SipflixSwitchOutcome.unreachable:
+      messenger?.showSnackBar(
+        SnackBar(content: Text(SipflixSignInFailure.unreachable.message)),
+      );
+    case SipflixSwitchOutcome.needsSignIn:
+      appRouter.go(sipflixSwitchSignInRoute(target));
+  }
 }

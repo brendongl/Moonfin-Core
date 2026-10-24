@@ -398,6 +398,43 @@ class Destinations {
   static bool routeReadsBackKey(String path) =>
       path == videoPlayer || path.startsWith('/game-player/');
 
+  /// Sipflix fork: where hardware BACK goes from a sign-in screen. Every auth
+  /// screen is reached with `go`, so none of them can pop and BACK used to
+  /// fall through to "Exit Moonfin?" on the sign-in, Quick Connect and
+  /// "Who's watching" screens. This walks the same chain the on-screen Back
+  /// buttons do. Null means the screen is a root of the sign-in flow (the
+  /// server list or startup), where offering to exit is right.
+  static String? authBackTarget(Uri uri) {
+    // Opened from Settings > Switch server while the old session is still
+    // signed in: BACK abandons the switch and returns to it.
+    if ((uri.path == login || uri.path == qrLogin) &&
+        uri.queryParameters['switch'] == '1') {
+      return home;
+    }
+    final serverId = (uri.queryParameters['serverId'] ?? '').trim();
+    final query = serverId.isEmpty
+        ? ''
+        : '?serverId=${Uri.encodeQueryComponent(serverId)}';
+    switch (uri.path) {
+      case login:
+        // Mirrors LoginScreen._navigateBack: a server with no user list goes
+        // straight back to the server list.
+        if (serverId.isEmpty || uri.queryParameters['noUsers'] == 'true') {
+          return serverSelect;
+        }
+        return '$server$query';
+      case qrLogin:
+        // Reached from the sign-in screen's "Sign in with phone" button.
+        return serverId.isEmpty ? serverSelect : '$login$query';
+      case server:
+      case embyConnect:
+      case webDiagnostics:
+        return serverSelect;
+      default:
+        return null;
+    }
+  }
+
   /// The player routes that play through the shared playback manager, so
   /// opening one replaces whatever it was playing. The trailer, photo, book
   /// and game screens bring their own players.

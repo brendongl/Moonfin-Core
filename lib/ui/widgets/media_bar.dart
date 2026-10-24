@@ -45,6 +45,7 @@ import '../../playback/media3_player_backend.dart';
 import '../../playback/mpv_client_certificate.dart';
 import 'bounded_network_image.dart';
 import 'fullscreen_backdrop_switcher.dart';
+import 'mediabar/media_bar_horizontal_key.dart';
 import 'navigation_layout.dart';
 import 'mediabar/bookshelf_layout.dart';
 import 'mediabar/aya_media_bar.dart';
@@ -2849,25 +2850,23 @@ class _MediaBarState extends State<MediaBar>
 
     if (key == LogicalKeyboardKey.arrowLeft ||
         key == LogicalKeyboardKey.arrowRight) {
-      final isRtl = Directionality.of(context) == TextDirection.rtl;
-      final isPhysicalLeftKey = key == LogicalKeyboardKey.arrowLeft;
-      final advances = isPhysicalLeftKey == isRtl;
-      final beforeIndex = _currentIndex;
-      if (advances) {
-        if (_isBookshelfMode()) {
-          if (_currentIndex < items.length - 1) {
-            _goToPage(_currentIndex + 1);
-          }
-        } else {
+      final action = mediaBarHorizontalAction(
+        physicalLeft: key == LogicalKeyboardKey.arrowLeft,
+        rtl: Directionality.of(context) == TextDirection.rtl,
+        canOpenNav: widget.onNavigateLeft != null,
+        wraps: !_isBookshelfMode(),
+        index: _currentIndex,
+        count: items.length,
+      );
+      switch (action) {
+        case MediaBarHorizontalAction.next:
           _goToPage((_currentIndex + 1) % items.length);
-        }
-      } else if (_currentIndex > 0) {
-        _goToPage(_currentIndex - 1);
-      }
-      if (_currentIndex == beforeIndex &&
-          isPhysicalLeftKey &&
-          widget.onNavigateLeft != null) {
-        widget.onNavigateLeft!();
+        case MediaBarHorizontalAction.previous:
+          _goToPage(_currentIndex - 1);
+        case MediaBarHorizontalAction.openNav:
+          widget.onNavigateLeft!();
+        case MediaBarHorizontalAction.none:
+          break;
       }
       return KeyEventResult.handled;
     }

@@ -248,4 +248,102 @@ void main() {
     );
     expect((await vault.read(serverId: silo.recordId))?.username, 'silo');
   });
+
+  group('Settings > Switch server (fleet 1.2.1)', () {
+    // The probe the switch builds, answering 200 only for [acceptUrls].
+    late List<String> probedUrls;
+    SipflixSignIn flowAccepting(Set<String> acceptUrls) {
+      probedUrls = [];
+      return SipflixSignIn(
+        probe: SipflixAccountProbe(
+          auth: (baseUrl, _, _) async {
+            probedUrls.add(baseUrl);
+            if (acceptUrls.contains(baseUrl)) {
+              return (
+                status: 200,
+                body: <String, dynamic>{
+                  'User': {'Id': 'moved-user'},
+                  'AccessToken': 'test-token-moved',
+                },
+              );
+            }
+            return (status: 401, body: null);
+          },
+          logout: (_, _) async {
+            logouts++;
+          },
+          retryDelay: Duration.zero,
+        ),
+        serverRepo: _Servers(store),
+        authStore: store,
+        authRepo: auth,
+        sessionRepo: sessions,
+        vault: vault,
+      );
+    }
+
+    test('the picker offers every Sipflix server, not only saved ones', () {
+      final keys = SipflixServers.all.map((d) => d.key).toList();
+      expect(keys, containsAll(['AlphaV2', 'emby2', 'iDuck']));
+    });
+
+    test('a server with a saved account switches on its own token', () async {
+      final alpha = SipflixServers.alphaV2;
+      final delta = SipflixServers.delta;
+      await flow.connect(accepted(delta, 'd'), username: 'dee', password: 'd');
+      await flow.remember(accepted(alpha, 'a'), username: 'ay', password: 'a');
+      final calls = sessions.calls.length;
+
+      expect(await flow.switchTo(alpha), SipflixSwitchOutcome.switched);
+      expect(sessions.calls.length, calls + 1);
+      expect(sessions.calls.last.serverId, alpha.recordId);
+      expect(sessions.activeServerId, alpha.recordId);
+      expect(probes, 0);
+    });
+
+    test('stored credentials are tried on the picked server only', () async {
+      final delta = SipflixServers.delta;
+      final iduck = SipflixServers.iDuck;
+      await flow.connect(accepted(delta, 'd'), username: 'dee', password: 'd');
+      final switching = flowAccepting({iduck.defaultRoute.url});
+
+      expect(await switching.switchTo(iduck), SipflixSwitchOutcome.switched);
+      expect(sessions.activeServerId, iduck.recordId);
+      expect(
+        probedUrls.every(
+          (u) => iduck.routes.any((r) => r.url == u),
+        ),
+        isTrue,
+        reason: 'no other server is asked: $probedUrls',
+      );
+      expect(sessions.calls.last.username, 'dee');
+    });
+
+    test('an account not on the picked server is sent to sign in there, '
+        'still signed in where it was', () async {
+      final delta = SipflixServers.delta;
+      final iduck = SipflixServers.iDuck;
+      await flow.connect(accepted(delta, 'd'), username: 'dee', password: 'd');
+      final calls = sessions.calls.length;
+      final switching = flowAccepting(const {});
+
+      expect(await switching.switchTo(iduck), SipflixSwitchOutcome.needsSignIn);
+      expect(sessions.calls.length, calls, reason: 'no session change');
+      expect(sessions.activeServerId, delta.recordId);
+      expect(store.getServer(iduck.recordId), isNotNull,
+          reason: 'its sign-in screen needs the record');
+      expect(
+        sipflixSwitchSignInRoute(iduck),
+        '/login?serverId=${iduck.recordId}&noUsers=true&switch=1',
+      );
+    });
+
+    test('picking the current server does nothing', () async {
+      final delta = SipflixServers.delta;
+      await flow.connect(accepted(delta, 'd'), username: 'dee', password: 'd');
+      final calls = sessions.calls.length;
+      expect(await flow.switchTo(delta), SipflixSwitchOutcome.alreadyThere);
+      expect(sessions.calls.length, calls);
+    });
+  });
 }

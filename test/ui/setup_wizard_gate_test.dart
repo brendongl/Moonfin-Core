@@ -46,14 +46,40 @@ void main() {
     await store.init();
     prefs = UserPreferences(store);
     gate = SetupWizardGate(prefs);
+    // These groups cover upstream's gate logic, which the Sipflix build
+    // suppresses; the Sipflix group below switches it back on.
+    SetupWizardGate.sipflixSuppressAutoRun = false;
     // Tests run as Android, which would offer the bottom navbar. Most of these
     // are about the gate itself, so they run as a device without one.
     PlatformDetection.setInterfaceLayout(InterfaceLayout.desktop);
   });
 
-  tearDown(
-    () => PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic),
-  );
+  tearDown(() {
+    PlatformDetection.setInterfaceLayout(InterfaceLayout.automatic);
+    SetupWizardGate.sipflixSuppressAutoRun = true;
+  });
+
+  group('Sipflix build', () {
+    setUp(() => SetupWizardGate.sipflixSuppressAutoRun = true);
+
+    // Fleet 1.2.1: the wizard appeared 30-60 s after sign-in because the
+    // router asked about a saved account on another Sipflix server that no
+    // sign-in had marked complete. Nothing that is unmarked may auto-run.
+    test('never auto-runs for an unmarked server/user, even with everything '
+        'unanswered', () {
+      expect(gate.remainingSteps(), isNotEmpty);
+      expect(gate.shouldRun(client), isFalse);
+      expect(gate.shouldRun(_AnonymousClient()), isFalse);
+    });
+
+    test('a re-run from Settings still shows it, and finishing puts it away',
+        () async {
+      gate.beginRerun();
+      expect(gate.shouldRun(client), isTrue);
+      await gate.markComplete(client);
+      expect(gate.shouldRun(client), isFalse);
+    });
+  });
 
   group('what the wizard still has to ask', () {
     test('a fresh sign-in is asked everything, and ends on the tour', () {

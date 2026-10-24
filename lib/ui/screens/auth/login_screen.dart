@@ -89,6 +89,10 @@ class LoginScreen extends StatefulWidget {
   /// asking for it again.
   final bool resetPin;
 
+  /// Sipflix: opened from Settings > Switch server, so sign-in asks only this
+  /// server instead of every Sipflix server.
+  final bool switchServer;
+
   const LoginScreen({
     super.key,
     required this.serverId,
@@ -97,6 +101,7 @@ class LoginScreen extends StatefulWidget {
     this.message,
     this.backToServerList = false,
     this.resetPin = false,
+    this.switchServer = false,
   });
 
   @override
@@ -694,10 +699,14 @@ class _LoginScreenState extends State<LoginScreen> {
     if (SipflixServers.isSipflixServerRecord(_server!)) {
       String? error;
       try {
+        final pinned = widget.switchServer
+            ? SipflixServers.defForServer(_server!)
+            : null;
         error = await runSipflixSignIn(
           context,
           username: username,
           password: _passwordController.text,
+          servers: pinned == null ? null : [pinned],
         );
       } catch (_) {
         error = 'Sign-in failed. Please try again.';
@@ -1179,7 +1188,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 onPressed: _isLoading
                     ? null
                     : () => context.go(
-                        '${Destinations.qrLogin}?serverId=${_server!.id}'),
+                        '${Destinations.qrLogin}?serverId=${_server!.id}'
+                        '${widget.switchServer ? '&${SipflixSwitchRoute.param}=1' : ''}'),
               ),
           ],
         ),

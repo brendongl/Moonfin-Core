@@ -16,6 +16,7 @@ import '../../../util/platform_detection.dart';
 import '../bounded_network_image.dart';
 import '../rating_display.dart';
 import '../../util/error_message.dart';
+import 'media_bar_horizontal_key.dart';
 import 'media_bar_status_focus.dart';
 
 class BannerMediaBar extends StatefulWidget {
@@ -147,19 +148,23 @@ class _BannerMediaBarState extends State<BannerMediaBar> {
     }
     if (key == LogicalKeyboardKey.arrowLeft ||
         key == LogicalKeyboardKey.arrowRight) {
-      final isRtl = Directionality.of(context) == TextDirection.rtl;
-      final isPhysicalLeftKey = key == LogicalKeyboardKey.arrowLeft;
-      final advances = isPhysicalLeftKey == isRtl;
-      final beforeIndex = _index;
-      if (advances) {
-        if (items.length > 1) _setIndex(_index + 1);
-      } else if (_index > 0) {
-        _setIndex(_index - 1);
-      }
-      if (_index == beforeIndex &&
-          isPhysicalLeftKey &&
-          widget.onNavigateLeft != null) {
-        widget.onNavigateLeft!();
+      final action = mediaBarHorizontalAction(
+        physicalLeft: key == LogicalKeyboardKey.arrowLeft,
+        rtl: Directionality.of(context) == TextDirection.rtl,
+        canOpenNav: widget.onNavigateLeft != null,
+        wraps: true,
+        index: _index,
+        count: items.length,
+      );
+      switch (action) {
+        case MediaBarHorizontalAction.next:
+          _setIndex(_index + 1);
+        case MediaBarHorizontalAction.previous:
+          _setIndex(_index - 1);
+        case MediaBarHorizontalAction.openNav:
+          widget.onNavigateLeft!();
+        case MediaBarHorizontalAction.none:
+          break;
       }
       return KeyEventResult.handled;
     }

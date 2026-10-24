@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:server_core/server_core.dart';
@@ -65,11 +66,10 @@ class MediaBarRepository {
 
     final allParentIds = <String>{};
     final allParentItemTypes = <String, List<String>>{};
+    var viewsFailed = false;
 
     try {
-      final viewsResponse = await _client.userViewsApi.getUserViews().timeout(
-        const Duration(seconds: 4),
-      );
+      final viewsResponse = await _loadViews();
       final views = (viewsResponse['Items'] as List? ?? [])
           .cast<Map<String, dynamic>>();
 
@@ -104,6 +104,7 @@ class MediaBarRepository {
         allParentIds.addAll(validLibraryIds);
       }
     } catch (_) {
+      viewsFailed = true;
       // The views lookup failed, so fall back to what the user picked. Those
       // saved ids can name a library access has since been revoked for, so
       // drop what the policy no longer allows before trusting them.
@@ -115,6 +116,14 @@ class MediaBarRepository {
 
     try {
       if (allParentIds.isEmpty) {
+        // Sipflix fork: Disabled is never reloaded for the session, so only a
+        // server that really has no movie or series library earns it. A views
+        // lookup that failed (slow first request through a CDN, as on a
+        // Samplay Pro signed into iDuck) leaves a retryable error instead of
+        // an empty strip until the next launch.
+        if (viewsFailed) {
+          return const MediaBarError('Could not load your libraries');
+        }
         return const MediaBarDisabled();
       }
 
@@ -216,6 +225,25 @@ class MediaBarRepository {
       return MediaBarError(e);
     }
   }
+
+  /// The user's libraries. The first try is kept short so a quick server
+  /// shows the bar quickly; a slow first request (cold CDN, busy box right
+  /// after sign-in, while every Home row is asking at once) gets a second,
+  /// longer one before the bar gives up.
+  Future<Map<String, dynamic>> _loadViews() async {
+    try {
+      return await _client.userViewsApi.getUserViews().timeout(
+        viewsFirstTimeout,
+      );
+    } catch (_) {
+      return _client.userViewsApi.getUserViews().timeout(viewsRetryTimeout);
+    }
+  }
+
+  @visibleForTesting
+  static Duration viewsFirstTimeout = const Duration(seconds: 4);
+  @visibleForTesting
+  static Duration viewsRetryTimeout = const Duration(seconds: 12);
 
   List<Map<String, dynamic>> _selectItemsWithBackdrops(
     List<Map<String, dynamic>> source,

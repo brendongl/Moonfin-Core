@@ -6,7 +6,6 @@ import 'package:playback_core/playback_core.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../auth/repositories/user_repository.dart';
 import '../../data/services/connectivity_service.dart';
-import '../../data/services/media_server_client_factory.dart';
 import '../../data/services/remote_search_session.dart';
 import '../../data/services/retro_artwork/retro_artwork_activity_gate.dart';
 import '../../di/injection.dart';
@@ -25,6 +24,7 @@ import '../screens/auth/server_select_screen.dart';
 import '../screens/auth/startup_screen.dart';
 import '../screens/web_diagnostics_screen.dart';
 import '../../sipflix/sipflix_qr_login_screen.dart';
+import '../../sipflix/sipflix_sign_in.dart';
 import '../screens/browse/all_genres_screen.dart';
 import '../screens/browse/collection_screen.dart';
 import '../screens/browse/favorites_screen.dart';
@@ -92,7 +92,8 @@ const _authRoutes = {
 /// through to Home costs nothing next to stranding them outside it.
 bool _shouldRunSetupWizard() {
   try {
-    final client = GetIt.instance<MediaServerClientFactory>().getActiveClient();
+    final client = SetupWizardGate.activeSessionClient();
+    if (client == null) return false;
     return GetIt.instance<SetupWizardGate>().shouldRun(client);
   } catch (_) {
     return false;
@@ -252,6 +253,7 @@ final appRouter = GoRouter(
           message: message,
           backToServerList: state.uri.queryParameters['noUsers'] == 'true',
           resetPin: state.uri.queryParameters['resetPin'] == '1',
+          switchServer: SipflixSwitchRoute.isSwitch(state.uri),
         );
       },
     ),
@@ -260,6 +262,7 @@ final appRouter = GoRouter(
       builder: (context, state) => SipflixQrLoginScreen(
         serverId: state.uri.queryParameters['serverId'] ?? '',
         reprobe: state.uri.queryParameters['reprobe'] == '1',
+        switchServer: SipflixSwitchRoute.isSwitch(state.uri),
       ),
     ),
 

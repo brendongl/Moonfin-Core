@@ -3,6 +3,7 @@ import 'package:server_core/server_core.dart';
 
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/media_server_client_factory.dart';
+import '../../../auth/repositories/session_repository.dart';
 import '../../../data/services/plugin_sync_service.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
@@ -39,6 +40,37 @@ class SetupWizardGate {
 
   final UserPreferences _prefs;
 
+  /// Sipflix fork: boxes ship with Sipflix's own layout defaults, so the
+  /// upstream first-run wizard never opens by itself, on any server, user,
+  /// sign-in path (password, QR, Quick Connect, saved account) or upgrade.
+  /// Only an explicit re-run from Settings ([beginRerun]) shows it. Tests that
+  /// exercise upstream's gate logic switch this off.
+  static bool sipflixSuppressAutoRun = true;
+
+  /// The client of the session that is actually signed in.
+  ///
+  /// The factory's last client is not it: Sipflix keeps saved accounts on the
+  /// other Sipflix servers, and Home's multi-server aggregation creates their
+  /// clients after sign-in, which made the router ask about a server and user
+  /// nobody had marked as set up.
+  static MediaServerClient? activeSessionClient() {
+    final getIt = GetIt.instance;
+    if (!getIt.isRegistered<MediaServerClientFactory>()) return null;
+    final factory = getIt<MediaServerClientFactory>();
+    final serverId = getIt.isRegistered<SessionRepository>()
+        ? getIt<SessionRepository>().activeServerId
+        : null;
+    if (serverId != null) {
+      final client = factory.getClientIfExists(serverId);
+      if (client != null) return client;
+    }
+    try {
+      return factory.getActiveClient();
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Set when a run is abandoned before it can finish, because the server was
   /// out of reach or its settings never arrived. Without it the router would
   /// send the user straight back in on the next navigation and strand them.
@@ -53,11 +85,12 @@ class SetupWizardGate {
   /// the sync service keys its per-server state by.
   String? _serverIdFor(MediaServerClient client) {
     if (!GetIt.instance.isRegistered<MediaServerClientFactory>()) return null;
-    for (final entry
-        in GetIt.instance<MediaServerClientFactory>().clients.entries) {
-      if (identical(entry.value, client)) return entry.key;
-    }
-    return null;
+    final factory = GetIt.instance<MediaServerClientFactory>();
+    // serverIdOf unwraps the connectivity wrapper on both sides, so the
+    // registered active-client wrapper resolves to the same id as the
+    // factory's own entry.
+    final id = factory.serverIdOf(client);
+    return factory.clients.containsKey(id) ? id : null;
   }
 
   /// Keyed by server id rather than address, so moving a server to a new URL
@@ -76,6 +109,7 @@ class SetupWizardGate {
 
   bool shouldRun(MediaServerClient client) {
     if (_rerunning) return true;
+    if (sipflixSuppressAutoRun) return false;
     if (_deferredThisLaunch) return false;
 
     // A server we can't reach can neither serve the previews nor resolve the

@@ -25,10 +25,14 @@ class SipflixQrLoginScreen extends StatefulWidget {
   /// refused, most likely because the account moved to another server.
   final bool reprobe;
 
+  /// Opened from Settings > Switch server: ask only this server.
+  final bool switchServer;
+
   const SipflixQrLoginScreen({
     super.key,
     required this.serverId,
     this.reprobe = false,
+    this.switchServer = false,
   });
 
   @override
@@ -180,10 +184,14 @@ class _SipflixQrLoginScreenState extends State<SipflixQrLoginScreen> {
   }) async {
     String? error;
     try {
+      final pinned = widget.switchServer && _server != null
+          ? SipflixServers.defForServer(_server!)
+          : null;
       error = await runSipflixSignIn(
         context,
         username: username,
         password: password,
+        servers: pinned == null ? null : [pinned],
         movedFromKey: movedFromKey,
         isCancelled: () => !mounted || (_pairing?.isExpired ?? false),
       );
@@ -311,7 +319,8 @@ class _SipflixQrLoginScreenState extends State<SipflixQrLoginScreen> {
                 OutlinedButton.icon(
                   autofocus: true,
                   onPressed: () => context.go(
-                    '${Destinations.login}?serverId=${widget.serverId}',
+                    '${Destinations.login}?serverId=${widget.serverId}'
+                    '${widget.switchServer ? '&noUsers=true&${SipflixSwitchRoute.param}=1' : ''}',
                   ),
                   icon: const Icon(Icons.keyboard),
                   label: const Text('Type on the remote instead'),

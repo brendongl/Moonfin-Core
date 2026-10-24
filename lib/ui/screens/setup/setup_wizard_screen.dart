@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:moonfin_design/moonfin_design.dart';
 import 'package:server_core/server_core.dart';
 
-import '../../../data/services/media_server_client_factory.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
@@ -73,11 +72,7 @@ class _SetupWizardScreenState extends State<SetupWizardScreen> {
   bool _pickerOpen = false;
 
   MediaServerClient? get _client {
-    try {
-      return GetIt.instance<MediaServerClientFactory>().getActiveClient();
-    } catch (_) {
-      return null;
-    }
+    return SetupWizardGate.activeSessionClient();
   }
 
   @override

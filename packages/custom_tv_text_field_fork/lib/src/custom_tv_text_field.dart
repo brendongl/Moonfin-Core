@@ -316,8 +316,37 @@ class CustomTVTextFieldState extends State<CustomTVTextField>
   void _onSystemInputFocusChanged() {
     if (!_systemInputFocusNode.hasFocus && _useSystemImeSession) {
       _deactivateSystemIme();
+      _reclaimDroppedFocus();
     }
     _notifyVisibilityChanged();
+  }
+
+  /// Sipflix fork: Android closing its IME (BACK or the keyboard's own hide
+  /// key) ends the text input connection, and Flutter answers that by
+  /// unfocusing the hidden field. Focus then falls to the route's scope with
+  /// nothing focused, so the next DPAD press starts directional traversal
+  /// from nowhere and lands on whichever button the geometry favours - a
+  /// different one on each box. Hand focus back to the field's own wrapper so
+  /// its key handler decides where UP/DOWN go. Focus that moved somewhere
+  /// real (another widget, another route) is left alone.
+  void _reclaimDroppedFocus() {
+    if (!mounted) return;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return;
+    final FocusNode parentFocus;
+    try {
+      parentFocus = Focus.of(context);
+    } catch (_) {
+      return;
+    }
+    if (!parentFocus.canRequestFocus || parentFocus.hasFocus) return;
+    final primary = FocusManager.instance.primaryFocus;
+    final dropped =
+        primary == null ||
+        (primary is FocusScopeNode &&
+            primary.focusedChild == null &&
+            parentFocus.ancestors.contains(primary));
+    if (dropped) parentFocus.requestFocus();
   }
 
   void _notifyVisibilityChanged() {
