@@ -340,6 +340,35 @@ class _SipflixServerSection extends StatefulWidget {
 
 class _SipflixServerSectionState extends State<_SipflixServerSection> {
   late Server _server = widget.server;
+  StreamSubscription<SessionState>? _sessionSub;
+
+  @override
+  void initState() {
+    super.initState();
+    // Switch server leaves this panel open, so the server named here has to
+    // follow the session rather than the one the panel was opened on.
+    _sessionSub = GetIt.instance<SessionRepository>().stateStream.listen((
+      state,
+    ) {
+      if (!mounted || state != SessionState.ready) return;
+      final active = _SipflixServerSection.activeServer();
+      if (active != null && active.id != _server.id) {
+        setState(() => _server = active);
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _SipflixServerSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.server.id != widget.server.id) _server = widget.server;
+  }
+
+  @override
+  void dispose() {
+    _sessionSub?.cancel();
+    super.dispose();
+  }
 
   Future<void> _cycleRoute() async {
     final getIt = GetIt.instance;

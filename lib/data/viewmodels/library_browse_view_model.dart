@@ -476,6 +476,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     _imageType = _prefs.get(UserPreferences.libraryImageType(_imagePrefKey));
     _posterSize = _readScopedPosterSize();
     _lastGroupCollectionsValue = _prefs.get(UserPreferences.groupItemsIntoCollections);
+    _lastShowAlphabet = _prefs.get(UserPreferences.showAlphabeticalFilters);
     _scrollDirection = _prefs.get(
       UserPreferences.libraryScrollDirection(_imagePrefKey),
     );
@@ -520,12 +521,41 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     }
   }
 
+  late bool _lastShowAlphabet;
+
   void _onPrefsChanged() {
+    var reload = false;
     final newValue = _prefs.get(UserPreferences.groupItemsIntoCollections);
     if (_lastGroupCollectionsValue != newValue) {
       _lastGroupCollectionsValue = newValue;
-      load();
+      reload = true;
     }
+    // Sipflix: hiding the alphabet bar takes away the only way to clear a
+    // letter, so a letter picked on it must not outlive the bar.
+    final showAlphabet = _prefs.get(UserPreferences.showAlphabeticalFilters);
+    if (_lastShowAlphabet != showAlphabet) {
+      _lastShowAlphabet = showAlphabet;
+      if (!showAlphabet && _dropLetterFilter()) reload = true;
+    }
+    if (reload) load();
+  }
+
+  /// Forgets any letter the alphabet bar applied. True when the server was
+  /// filtering to it, so the list has to load again unfiltered.
+  bool _dropLetterFilter() {
+    final hadServerLetter = _serverLetter != null;
+    _serverLetter = null;
+    if (_letterFilter.isNotEmpty) {
+      _letterFilter = '';
+      if (!hadServerLetter) notifyListeners();
+    }
+    return hadServerLetter;
+  }
+
+  /// Sipflix: clears the alphabet bar's letter and reloads when the server
+  /// was filtering to it. Used when the bar goes away.
+  Future<void> clearLetterFilter() async {
+    if (_dropLetterFilter()) await load();
   }
 
   String get _prefKey {
@@ -1214,6 +1244,9 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     if (_sortBy == value) return;
     _sortBy = value;
     await _prefs.set(UserPreferences.librarySortBy(_prefKey), value);
+    // The alphabet bar only shows for name sorts; a letter it applied must
+    // not linger once the bar is gone.
+    if (!canJumpByServerFilter) _dropLetterFilter();
     await load();
   }
 
@@ -1221,6 +1254,7 @@ class LibraryBrowseViewModel extends ChangeNotifier {
     if (_sortDirection == value) return;
     _sortDirection = value;
     await _prefs.set(UserPreferences.librarySortDirection(_prefKey), value);
+    if (!canJumpByServerFilter) _dropLetterFilter();
     await load();
   }
 

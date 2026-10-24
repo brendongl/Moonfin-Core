@@ -44,6 +44,7 @@ import '../screens/playback/game_emulator_screen.dart';
 import '../screens/playback/native_game_player_screen.dart';
 import '../screens/detail/item_list_screen.dart';
 import '../screens/home/home_screen.dart';
+import '../screens/home/session_keyed_home.dart';
 import '../screens/seerr/seerr_browse_screen.dart';
 import '../screens/seerr/seerr_collection_screen.dart';
 import '../screens/seerr/seerr_discover_screen.dart';
@@ -270,8 +271,12 @@ final appRouter = GoRouter(
     GoRoute(
       path: Destinations.home,
       builder: (context, state) {
-        final session = GetIt.instance<SessionRepository>();
-        return HomeScreen(key: ValueKey(session.activeUserId ?? ''));
+        // Sipflix: Home rebuilds itself when the session moves to another
+        // server or user, even when it is already the current route.
+        return SessionKeyedHome(
+          session: GetIt.instance<SessionRepository>(),
+          builder: (_, sessionKey) => HomeScreen(key: sessionKey),
+        );
       },
     ),
     GoRoute(

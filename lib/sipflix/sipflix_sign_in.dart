@@ -355,11 +355,37 @@ Future<SipflixProbeResult?> showSipflixServerPicker(
   );
 }
 
+/// Sipflix: the server the customer picked by hand on the server list.
+///
+/// Sign-in still asks every server (so the others are remembered for Switch
+/// server), but when the picked one accepts the account it is used without
+/// asking a second time. Flows nobody picked a server for (startup's auto
+/// route, QR, an account move) never set it and keep the "Choose a server"
+/// question.
+class SipflixServerChoice {
+  SipflixServerChoice._();
+
+  static String? _pickedServerId;
+
+  /// The server list's tile for [serverId] was selected.
+  static void markPicked(String serverId) => _pickedServerId = serverId;
+
+  /// Whether [serverId] is the server last picked on the list.
+  static bool isPicked(String serverId) =>
+      serverId.isNotEmpty && _pickedServerId == serverId;
+
+  static void clear() => _pickedServerId = null;
+}
+
 /// Sign in with [username] and [password] on whichever server holds the
 /// account, and go Home. Returns null on success, or the message to show.
 ///
 /// [movedFromKey] is the server whose token was just cut off. Landing
 /// anywhere else leaves the "account migrated" notice for Home.
+///
+/// [preferredKey] is a server the customer already chose on the server list.
+/// When it accepts the account it is used without the "Choose a server"
+/// question; the other servers that accepted are still remembered.
 Future<String?> runSipflixSignIn(
   BuildContext context, {
   required String username,
@@ -370,6 +396,7 @@ Future<String?> runSipflixSignIn(
   Future<SipflixProbeResult?> Function(BuildContext, List<SipflixProbeResult>)?
   pickServer,
   List<SipflixServerDef>? servers,
+  String? preferredKey,
 }) async {
   final flow = signIn ?? SipflixSignIn.fromGetIt();
   bool cancelled() => !context.mounted || (isCancelled?.call() ?? false);
@@ -395,8 +422,13 @@ Future<String?> runSipflixSignIn(
         return closed;
       }
       SipflixProbeResult? chosen;
+      final preferred = preferredKey == null
+          ? null
+          : accepted.where((r) => r.server.key == preferredKey).firstOrNull;
       if (accepted.length == 1) {
         chosen = accepted.single;
+      } else if (preferred != null) {
+        chosen = preferred;
       } else {
         if (!context.mounted) {
           await flow.release(accepted);
@@ -447,6 +479,7 @@ Future<String?> runSipflixSignIn(
         await SipflixMigrationNotice.setPending(chosen.server.name);
       }
       if (cancelled()) return closed;
+      SipflixServerChoice.clear();
       appRouter.go(Destinations.home);
       return null;
   }

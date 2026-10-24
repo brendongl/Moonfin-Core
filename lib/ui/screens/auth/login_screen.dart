@@ -702,11 +702,16 @@ class _LoginScreenState extends State<LoginScreen> {
         final pinned = widget.switchServer
             ? SipflixServers.defForServer(_server!)
             : null;
+        // Picked by hand on the server list: don't ask which server again.
+        final picked = SipflixServerChoice.isPicked(_server!.id)
+            ? SipflixServers.defForServer(_server!)?.key
+            : null;
         error = await runSipflixSignIn(
           context,
           username: username,
           password: _passwordController.text,
           servers: pinned == null ? null : [pinned],
+          preferredKey: picked,
         );
       } catch (_) {
         error = 'Sign-in failed. Please try again.';

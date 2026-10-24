@@ -34,6 +34,7 @@ import '../../widgets/login_scaffold.dart';
 import '../../widgets/overlay_sheet.dart';
 import '../../widgets/server_type_icon.dart';
 import '../../../sipflix/sipflix_servers.dart';
+import '../../../sipflix/sipflix_sign_in.dart' show SipflixServerChoice;
 
 final _kAccent = AppColorScheme.accent;
 
@@ -652,7 +653,11 @@ class _ServerSelectScreenState extends State<ServerSelectScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: _FocusableTile(
-        onTap: () => context.go('${Destinations.server}?serverId=${server.id}'),
+        onTap: () {
+          // Sipflix: an explicit pick, so sign-in won't ask for it again.
+          SipflixServerChoice.markPicked(server.id);
+          context.go('${Destinations.server}?serverId=${server.id}');
+        },
         onLongPress: () => _deleteServer(server),
         child: Row(
           children: [
