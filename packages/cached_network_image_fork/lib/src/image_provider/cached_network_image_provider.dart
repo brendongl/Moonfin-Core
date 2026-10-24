@@ -85,18 +85,11 @@ class CachedNetworkImageProvider
         DiagnosticsProperty<ImageProvider>('Image provider', this),
         DiagnosticsProperty<CachedNetworkImageProvider>('Image key', key),
       ],
+      // Sipflix fork: passed to the completer rather than added as a listener
+      // that is never removed, which kept every image alive for good. See
+      // MultiImageStreamCompleter.reportError.
+      onError: errorListener,
     );
-
-    if (errorListener != null) {
-      imageStreamCompleter.addListener(
-        ImageStreamListener(
-          (image, synchronousCall) {},
-          onError: (Object error, StackTrace? trace) {
-            errorListener?.call(error);
-          },
-        ),
-      );
-    }
 
     return imageStreamCompleter;
   }
@@ -136,18 +129,11 @@ class CachedNetworkImageProvider
         DiagnosticsProperty<ImageProvider>('Image provider', this),
         DiagnosticsProperty<CachedNetworkImageProvider>('Image key', key),
       ],
+      // Sipflix fork: passed to the completer rather than added as a listener
+      // that is never removed, which kept every image alive for good. See
+      // MultiImageStreamCompleter.reportError.
+      onError: errorListener,
     );
-
-    if (errorListener != null) {
-      imageStreamCompleter.addListener(
-        ImageStreamListener(
-          (image, synchronousCall) {},
-          onError: (Object error, StackTrace? trace) {
-            errorListener?.call(error);
-          },
-        ),
-      );
-    }
 
     return imageStreamCompleter;
   }

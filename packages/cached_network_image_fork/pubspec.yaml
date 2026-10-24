@@ -1,13 +1,18 @@
 name: cached_network_image
 description: Flutter library to load and cache network images.
   Can also be used with placeholder and error widgets.
-# Vendored fork of pub.dev cached_network_image 3.4.1. The one source change is
+# Vendored fork of pub.dev cached_network_image 3.4.1. The first source change is
 # in lib/src/image_provider/multi_image_stream_completer.dart, which no longer
 # decodes a still image it already showed when a listener comes back to it.
 # Upstream decodes it again every time, and on Firefox web that second frame
 # paints blank so the image never shows again. Flutter's own
 # MultiFrameImageStreamCompleter already skips that decode, so this fork can be
 # retired once upstream does too.
+# The second (Sipflix GPU leak fix, 1.2.1) makes the completer release its
+# codecs and undelivered frames as Flutter's own completer does, and hands the
+# provider's errorListener to the completer instead of adding it as a listener
+# that is never removed. Both kept decoded images, and their GPU textures,
+# alive long after the image cache let go of them.
 # The upstream tests, docs, dev_dependencies and analysis_options.yaml were
 # dropped since only lib/ is consumed here.
 homepage: https://github.com/Baseflow/flutter_cached_network_image

@@ -20,11 +20,20 @@ class MultiImageStreamCompleter extends ImageStreamCompleter {
     required double scale,
     Stream<ImageChunkEvent>? chunkEvents,
     InformationCollector? informationCollector,
+    ValueChanged<Object>? onError,
   })  : _informationCollector = informationCollector,
+        _onError = onError,
         _scale = scale {
     codec.listen(
       (event) {
+        // Sipflix fork: a codec that arrives after the completer was disposed
+        // is nobody's, so release it now instead of waiting for a GC.
+        if (__disposed) {
+          event.dispose();
+          return;
+        }
         if (_timer != null) {
+          _nextImageCodec?.dispose();
           _nextImageCodec = event;
         } else {
           _handleCodecReady(event);
@@ -60,6 +69,7 @@ class MultiImageStreamCompleter extends ImageStreamCompleter {
   ui.Codec? _nextImageCodec;
   final double _scale;
   final InformationCollector? _informationCollector;
+  final ValueChanged<Object>? _onError;
   ui.FrameInfo? _nextFrame;
 
   // When the current was first shown.
@@ -91,6 +101,7 @@ class MultiImageStreamCompleter extends ImageStreamCompleter {
   }
 
   void _handleCodecReady(ui.Codec codec) {
+    if (!identical(_codec, codec)) _codec?.dispose();
     _codec = codec;
     _codecShownFrame = false;
 
@@ -131,8 +142,14 @@ class MultiImageStreamCompleter extends ImageStreamCompleter {
   }
 
   Future<void> _decodeNextFrameAndSchedule() async {
+    // A frame decoded while nobody listened was never handed out, so it is
+    // still ours to release before decoding another.
+    _nextFrame?.image.dispose();
+    _nextFrame = null;
+    final codec = _codec!;
+    final ui.FrameInfo frame;
     try {
-      _nextFrame = await _codec!.getNextFrame();
+      frame = await codec.getNextFrame();
     } on Object catch (exception, stack) {
       reportError(
         context: ErrorDescription('resolving an image frame'),
@@ -143,7 +160,13 @@ class MultiImageStreamCompleter extends ImageStreamCompleter {
       );
       return;
     }
-    if (_codec!.frameCount == 1) {
+    if (__disposed || !identical(codec, _codec)) {
+      // Disposed, or replaced by a newer codec, while this frame decoded.
+      frame.image.dispose();
+      return;
+    }
+    _nextFrame = frame;
+    if (codec.frameCount == 1) {
       // ImageStreamCompleter listeners removed while waiting for next frame to
       // be decoded.
       // There's no reason to emit the frame without active listeners.
@@ -153,7 +176,22 @@ class MultiImageStreamCompleter extends ImageStreamCompleter {
 
       // This is not an animated image, just return it and don't schedule more
       // frames.
-      _emitFrame(ImageInfo(image: _nextFrame!.image, scale: _scale));
+      //
+      // Sipflix fork: like Flutter's MultiFrameImageStreamCompleter, the
+      // listeners get a clone and the codec is released once its only frame
+      // is out. The engine's single frame codec keeps its decoded image (a
+      // GPU texture on Android) for as long as the codec lives, so a codec
+      // left here pinned every still image's texture after the image cache
+      // had evicted and disposed it, until a Dart GC happened to finalize
+      // the codec. A screensaver showing a new 1080p backdrop every 30 s
+      // grew the GPU memory by hundreds of MB an hour that way.
+      _emitFrame(ImageInfo(image: frame.image.clone(), scale: _scale));
+      frame.image.dispose();
+      _nextFrame = null;
+      if (_nextImageCodec == null) {
+        codec.dispose();
+        _codec = null;
+      }
       return;
     }
     _scheduleAppFrame();
@@ -218,6 +256,50 @@ class MultiImageStreamCompleter extends ImageStreamCompleter {
     _chunkSubscription?.onData(null);
     _chunkSubscription?.cancel();
     _chunkSubscription = null;
+
+    _releaseDecodeResources();
+  }
+
+  /// Sipflix fork: releases the codecs and any undelivered frame now, as
+  /// Flutter's own completer does, rather than when a GC finds them.
+  ///
+  /// Never inlined so its name stays in the release snapshot, which is how a
+  /// build is checked for this fix.
+  @pragma('vm:never-inline')
+  void _releaseDecodeResources() {
+    _timer?.cancel();
+    _timer = null;
+    _nextFrame?.image.dispose();
+    _nextFrame = null;
+    _codec?.dispose();
+    _codec = null;
+    _nextImageCodec?.dispose();
+    _nextImageCodec = null;
+  }
+
+  /// Sipflix fork: errors go to the provider's errorListener from here.
+  ///
+  /// Upstream registered the errorListener as an ordinary image listener that
+  /// was never removed. A completer with a listener is never disposed and the
+  /// image cache tracks it as a live image forever, so every image shown
+  /// through a CachedNetworkImage with an errorListener kept its decoded
+  /// texture for the life of the app.
+  @override
+  void reportError({
+    DiagnosticsNode? context,
+    required Object exception,
+    StackTrace? stack,
+    InformationCollector? informationCollector,
+    bool silent = false,
+  }) {
+    _onError?.call(exception);
+    super.reportError(
+      context: context,
+      exception: exception,
+      stack: stack,
+      informationCollector: informationCollector,
+      silent: silent,
+    );
   }
 }
 
