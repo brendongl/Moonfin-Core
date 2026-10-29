@@ -36,6 +36,14 @@ void main() {
     expect(injected!.name, SipflixServers.unsignedName);
   });
 
+  test('a stored Silo record from an older build is renamed to Silo', () async {
+    await authStore.putServer(
+      SipflixServers.dumb.toRecord().copyWith(name: 'Sipflix DUMB'),
+    );
+    await SipflixServers.injectOrMigrate(authStore);
+    expect(authStore.getServer(SipflixServers.dumb.recordId)!.name, 'Silo');
+  });
+
   test(
     'a box with only an unrelated non-Sipflix server (e.g. a test '
     'device\'s Jellyfin entry) still gets the Sipflix stub injected',

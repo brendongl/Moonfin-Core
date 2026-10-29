@@ -135,7 +135,7 @@ void main() {
 
     test('shows real names, emby2 as Delta', () {
       expect(SipflixServers.all.map((d) => d.name),
-          ['AlphaV2', 'Delta', 'iDuck', 'Sipflix DUMB']);
+          ['AlphaV2', 'Delta', 'iDuck', 'Silo']);
       expect(SipflixServers.delta.key, 'emby2');
     });
 

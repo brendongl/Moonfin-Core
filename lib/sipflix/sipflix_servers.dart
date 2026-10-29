@@ -284,6 +284,14 @@ class SipflixServers {
   /// [AuthenticationStore.putServer] preserves the existing `users` key.
   static Future<void> injectOrMigrate(AuthenticationStore store) async {
     final prefs = await SharedPreferences.getInstance();
+
+    // Records persist the name they were created with; builds before 1.2.4
+    // stored Silo as "Sipflix DUMB", which sign-in screens still showed.
+    final silo = store.getServer(dumb.recordId);
+    if (silo != null && silo.name != dumb.name) {
+      await store.putServer(silo.copyWith(name: dumb.name));
+    }
+
     final existing = store.getServer(serverId);
 
     if (existing == null) {
