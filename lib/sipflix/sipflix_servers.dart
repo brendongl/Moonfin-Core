@@ -170,9 +170,10 @@ class SipflixServers {
   );
 
   /// Silo exposes the Jellyfin API. Its record id must not collide with Delta.
+  /// Customers only ever see "Silo"; the key stays the ops tooling's name.
   static const SipflixServerDef dumb = SipflixServerDef(
     key: 'dumb',
-    name: 'Sipflix DUMB',
+    name: 'Silo',
     recordId: '51901ff1-a001-4000-8000-000000000004',
     embyServerId: 'b2d9e6c9-1237-5add-a687-5dae547ece33',
     version: '12.1.0',
