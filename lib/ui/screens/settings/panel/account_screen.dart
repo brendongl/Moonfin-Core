@@ -388,6 +388,9 @@ class _SipflixServerSectionState extends State<_SipflixServerSection> {
           leading: const Icon(Icons.dns),
           title: Text(def?.name ?? _server.name),
           subtitle: const Text('The server this box is signed in to'),
+          onTap: SipflixServers.all.length > 1
+              ? () => runSipflixSwitchServer(context)
+              : null,
         ),
         if (routes.length > 1)
           _TvSettingsListTile(
@@ -396,7 +399,7 @@ class _SipflixServerSectionState extends State<_SipflixServerSection> {
             subtitle: const Text('Choose a route, or Automatic (fastest)'),
             onTap: _chooseRoute,
           ),
-        if (SipflixSettingsMode.advanced)
+        if (SipflixServers.all.length > 1)
           _TvSettingsListTile(
             leading: const Icon(Icons.swap_horiz),
             title: const Text('Switch server'),
