@@ -108,12 +108,24 @@ void main() {
       }
     });
 
-    test('Delta and iDuck have no Seerr by default (entry hidden)', () {
-      for (final def in [SipflixServers.delta, SipflixServers.iDuck]) {
-        expect(SipflixSeerrConfig.forRef(def.recordId), isNull);
-        for (final r in def.routes) {
-          expect(SipflixSeerrConfig.forRef(r.url), isNull, reason: r.url);
-        }
+    test(
+        'Delta falls back to request.sipflix.net direct (plugin path wins when available)',
+        () {
+      for (final ref in [
+        SipflixServers.delta.recordId,
+        ...SipflixServers.delta.routes.map((r) => r.url),
+      ]) {
+        final ep = SipflixSeerrConfig.forRef(ref);
+        expect(ep?.baseUrl, 'https://request.sipflix.net', reason: ref);
+        expect(ep?.login, SipflixSeerrLogin.embyProvider, reason: ref);
+      }
+    });
+
+    test('iDuck has no Seerr mapping (entry hidden unless its own plugin has one)',
+        () {
+      expect(SipflixSeerrConfig.forRef(SipflixServers.iDuck.recordId), isNull);
+      for (final r in SipflixServers.iDuck.routes) {
+        expect(SipflixSeerrConfig.forRef(r.url), isNull, reason: r.url);
       }
       expect(SipflixSeerrConfig.forRef('https://example.com'), isNull);
       expect(SipflixSeerrConfig.forRef(null), isNull);

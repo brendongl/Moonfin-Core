@@ -25,10 +25,22 @@ import 'sipflix_servers.dart';
 ///    `POST /api/v1/auth/media-server/provider/emby/login {username,password}`
 ///    (`/auth/jellyfin` answers "Jellyfin login is disabled", `/auth/local`
 ///    "Password sign-in is disabled").
-///  * Delta (emby2): OFF unless built with
-///    `--dart-define=SIPFLIX_SEERR_DELTA_URL=https://...`
-///    (and optionally `SIPFLIX_SEERR_DELTA_LOGIN=jellyfin`).
-///  * iDuck: none.
+///  * Delta (emby2): Delta's own Moonfin plugin (2.4.0.0) already points its
+///    Seerr at `request.sipflix.net`, so the plugin-backed path is used
+///    first. `request.sipflix.net` is also the hardcoded direct fallback
+///    for Delta, in case the plugin ever stops reporting Seerr. Override
+///    with `--dart-define=SIPFLIX_SEERR_DELTA_URL=https://...` (and
+///    optionally `SIPFLIX_SEERR_DELTA_LOGIN=jellyfin`).
+///  * iDuck: no hardcoded fallback. Hidden unless iDuck's own plugin reports
+///    Seerr available.
+///
+/// Per-server policy (`PluginSyncService._applySipflixDirectSeerr`):
+///  1. The server's Moonfin/Moonbase plugin reports Seerr available (from
+///     `/Moonfin/Ping`) → use upstream's plugin-backed Seerr. No direct
+///     client needed.
+///  2. Else, if this map has a direct Seerr URL for the server → use the
+///     direct transport below.
+///  3. Else → hidden.
 ///  * Silo: the dumb-requests shim already serves the Moonfin plugin routes
 ///    on s.sipflix.net, so the upstream plugin path is used first; when it
 ///    doesn't answer, the app falls back to `s.request.sipflix.net` (stock
@@ -69,6 +81,7 @@ class SipflixSeerrConfig {
 
   static const String _deltaUrl = String.fromEnvironment(
     'SIPFLIX_SEERR_DELTA_URL',
+    defaultValue: 'https://request.sipflix.net',
   );
   static const String _deltaLogin = String.fromEnvironment(
     'SIPFLIX_SEERR_DELTA_LOGIN',
@@ -119,19 +132,6 @@ class SipflixSeerrConfig {
       ref.replaceFirst(RegExp(r'/emby/?$', caseSensitive: false), ''),
     );
     return def == null ? null : forServerKey(def.key);
-  }
-
-  /// Whether [ref] is a Sipflix server whose Seerr the app keeps OFF, even
-  /// when the server's own Moonfin plugin offers one (Delta does: plugin
-  /// 2.4.0.0, Seerr https://request.sipflix.net, display name "Requests").
-  /// Non-Sipflix servers are left to upstream behaviour.
-  static bool vetoesSeerr(String? ref) {
-    if (debugOverride != null) return false;
-    if (ref == null || ref.isEmpty) return false;
-    final def = SipflixServers.defForRef(
-      ref.replaceFirst(RegExp(r'/emby/?$', caseSensitive: false), ''),
-    );
-    return def != null && forServerKey(def.key) == null;
   }
 
   /// Whether a server is served by direct Seerr regardless of the plugin.

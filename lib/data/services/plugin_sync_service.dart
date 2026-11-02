@@ -298,16 +298,21 @@ class PluginSyncService extends ChangeNotifier {
     return status;
   }
 
-  /// Sipflix fork: a server with a configured Seerr and no plugin Seerr gets
-  /// the direct transport. Nothing else of the plugin is pretended.
-  ///
-  /// It also VETOES a plugin Seerr on a Sipflix server whose Seerr is not
-  /// configured in the app (Delta without `SIPFLIX_SEERR_DELTA_URL`, iDuck).
-  /// Delta's Emby has the Moonfin plugin (2.4.0.0) with its own Seerr set to
-  /// request.sipflix.net, shown as "Requests"; 2400059 followed the plugin
-  /// and exposed it although Delta Seerr was meant to be off.
+  /// Sipflix fork policy, per server (see `sipflix_seerr_config.dart`):
+  ///  1. The plugin itself reports Seerr available (`seerrEnabled` from
+  ///     `/Moonfin/Ping`, already applied by `_refreshPluginAvailabilityStatus`
+  ///     above) → keep upstream's plugin-backed Seerr. Nothing to do here.
+  ///     Delta's Emby has the Moonfin plugin (2.4.0.0) with its own Seerr set
+  ///     to request.sipflix.net ("Requests"); this is now the expected path.
+  ///  2. Else, if the hardcoded Sipflix map has a direct Seerr URL for this
+  ///     server (AlphaV2, Delta as a fallback, Silo) → use the direct
+  ///     transport (F5).
+  ///  3. Else → hidden. This also covers iDuck when its plugin doesn't
+  ///     report Seerr.
   void _applySipflixDirectSeerr(MediaServerClient client) {
-    if (SipflixSeerrConfig.vetoesSeerr(client.baseUrl)) {
+    if (_pluginAvailable && _seerrEnabled) return;
+    final endpoint = SipflixSeerrConfig.forRef(client.baseUrl);
+    if (endpoint == null) {
       final changed = _seerrEnabled || _sipflixDirectSeerr;
       _seerrEnabled = false;
       _sipflixDirectSeerr = false;
@@ -316,11 +321,9 @@ class PluginSyncService extends ChangeNotifier {
       if (changed) notifyListeners();
       return;
     }
-    if (_pluginAvailable && _seerrEnabled) return;
-    if (SipflixSeerrConfig.forRef(client.baseUrl) == null) return;
     _sipflixDirectSeerr = true;
     _seerrEnabled = true;
-    _seerrUrl ??= SipflixSeerrConfig.forRef(client.baseUrl)?.baseUrl;
+    _seerrUrl ??= endpoint.baseUrl;
     notifyListeners();
   }
 
@@ -779,8 +782,6 @@ class PluginSyncService extends ChangeNotifier {
   }) async {
     final token = client.accessToken;
     if (token == null || token.isEmpty) return false;
-    // Sipflix fork: no Seerr sign-in at all where the app keeps Seerr off.
-    if (SipflixSeerrConfig.vetoesSeerr(client.baseUrl)) return false;
 
     final seerrRepo = await GetIt.instance.getAsync<SeerrRepository>();
 

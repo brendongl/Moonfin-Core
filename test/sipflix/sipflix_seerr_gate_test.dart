@@ -127,17 +127,28 @@ void main() {
     }
   });
 
-  test('Delta and iDuck have no Seerr: entry stays hidden', () async {
-    for (final def in [SipflixServers.delta, SipflixServers.iDuck]) {
-      service.resetState(notify: false);
-      await service.refreshAvailability(clientAt(def.defaultRoute.url));
-      expect(service.sipflixDirectSeerr, isFalse, reason: def.key);
-      expect(service.seerrBackendAvailable, isFalse, reason: def.key);
-      expect(service.seerrAvailable, isFalse, reason: def.key);
-    }
+  test('Delta without the plugin falls back to direct Seerr', () async {
+    service.resetState(notify: false);
+    await service.refreshAvailability(
+      clientAt(SipflixServers.delta.defaultRoute.url),
+    );
+    expect(service.pluginAvailable, isFalse);
+    expect(service.sipflixDirectSeerr, isTrue);
+    expect(service.seerrBackendAvailable, isTrue);
   });
 
-  test('Delta plugin Seerr (request.sipflix.net) is vetoed on every route',
+  test('iDuck without the plugin has no Seerr: entry stays hidden', () async {
+    service.resetState(notify: false);
+    await service.refreshAvailability(
+      clientAt(SipflixServers.iDuck.defaultRoute.url),
+    );
+    expect(service.sipflixDirectSeerr, isFalse);
+    expect(service.seerrBackendAvailable, isFalse);
+    expect(service.seerrAvailable, isFalse);
+  });
+
+  test(
+      'Delta plugin Seerr (request.sipflix.net) is used on every route, not vetoed',
       () async {
     final store = PreferenceStore();
     await store.init();
@@ -151,9 +162,10 @@ void main() {
         plugin.resetState(notify: false);
         await plugin.refreshAvailability(clientAt(url));
         expect(plugin.pluginAvailable, isTrue, reason: url);
-        expect(plugin.seerrBackendAvailable, isFalse, reason: url);
-        expect(plugin.seerrAvailable, isFalse, reason: url);
-        expect(plugin.seerrUrl, isNull, reason: url);
+        expect(plugin.sipflixDirectSeerr, isFalse, reason: url);
+        expect(plugin.seerrBackendAvailable, isTrue, reason: url);
+        expect(plugin.seerrAvailable, isTrue, reason: url);
+        expect(plugin.seerrUrl, 'https://request.sipflix.net', reason: url);
       }
     }
   });
