@@ -857,6 +857,11 @@ void main() async {
   // Sipflix fork: hide 4K-only items on boxes that can't decode them.
   EmbyMediaServerClient.hideStandalone4k = () =>
       Sipflix4kPolicy.isFragileHevcDecoder;
+  // Delta (emby2) is HD-only on every device: hide its 4K-only items too.
+  EmbyMediaServerClient.hideStandalone4kForServer = (baseUrl) =>
+      Sipflix4kPolicy.isDelta(
+        baseUrl.replaceFirst(RegExp(r'/emby/?$', caseSensitive: false), ''),
+      );
   ScrollSensitivityBinding.ensureInitialized();
 
   // Pre-warms the liquid_glass_widgets shader programs so the first glass

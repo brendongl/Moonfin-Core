@@ -160,7 +160,7 @@ part 'panel/settings_panel_tiles.dart';
 /// Configuration remains reachable when the user switches requests off locally.
 @visibleForTesting
 bool sipflixSeerrSettingsAvailable(PluginSyncService service) =>
-    service.pluginAvailable && service.seerrEnabled;
+    service.seerrBackendAvailable;
 
 bool get _showThemeEditorEntry =>
     PlatformDetection.isWeb && webRuntimeConfig.pluginMode;

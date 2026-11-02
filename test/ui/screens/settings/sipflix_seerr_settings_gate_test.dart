@@ -4,12 +4,17 @@ import 'package:moonfin/ui/screens/settings/settings_side_panel.dart';
 
 class Capability extends Fake implements PluginSyncService {
   bool installed = true, configured = true, localEnabled = false;
+  bool direct = false;
   @override
   bool get pluginAvailable => installed;
   @override
   bool get seerrEnabled => configured;
   @override
-  bool get seerrAvailable => installed && configured && localEnabled;
+  bool get sipflixDirectSeerr => direct;
+  @override
+  bool get seerrBackendAvailable => (installed || direct) && configured;
+  @override
+  bool get seerrAvailable => seerrBackendAvailable && localEnabled;
 }
 
 void main() {
@@ -24,5 +29,13 @@ void main() {
     service.configured = true;
     service.installed = false;
     expect(sipflixSeerrSettingsAvailable(service), false);
+  });
+
+  test('a server with direct Seerr and no plugin still shows the settings',
+      () {
+    final service = Capability()
+      ..installed = false
+      ..direct = true;
+    expect(sipflixSeerrSettingsAvailable(service), true);
   });
 }

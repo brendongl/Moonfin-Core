@@ -420,4 +420,99 @@ void main() {
       );
     });
   });
+
+  group('F4 1.3 verification: non-4K auto-selected', () {
+    final alpha = SipflixServers.alphaV2.recordId;
+    final delta = SipflixServers.delta.recordId;
+    final iduck = SipflixServers.iDuck.recordId;
+    final versions = [_source('uhd', 3840, 100), _source('hd', 1920, 900)];
+
+    test('Delta record id ...0002 picks HD even on a 4K-capable box', () {
+      expect(delta.endsWith('0002'), isTrue);
+      expect(
+        Sipflix4kPolicy.defaultSource(versions,
+            cannotPlay4k: false, serverRef: delta)?['Id'],
+        'hd',
+      );
+      for (final r in SipflixServers.delta.routes) {
+        expect(Sipflix4kPolicy.isDelta(r.url), isTrue, reason: r.url);
+      }
+      expect(Sipflix4kPolicy.isDelta(SipflixServers.directUrl), isFalse);
+    });
+
+    test('a box that cannot play 4K picks HD on every server', () {
+      for (final ref in [alpha, delta, iduck, '']) {
+        expect(
+          Sipflix4kPolicy.defaultSource(versions,
+              cannotPlay4k: true, serverRef: ref)?['Id'],
+          'hd',
+          reason: ref,
+        );
+        expect(
+          Sipflix4kPolicy.selectableSources(versions,
+                  cannotPlay4k: true, serverRef: ref)
+              .map((s) => s['Id']),
+          ['hd'],
+          reason: ref,
+        );
+      }
+    });
+
+    test('thin sources without streams fall back to Width / Name tags', () {
+      final thin = [
+        {'Id': 'a', 'Name': 'Dune - 2160p HDR', 'Size': 10},
+        {'Id': 'b', 'Name': 'Dune - 1080p', 'Size': 99},
+      ];
+      expect(Sipflix4kPolicy.isUhdSource(thin[0]), isTrue);
+      expect(Sipflix4kPolicy.isUhdSource(thin[1]), isFalse);
+      expect(Sipflix4kPolicy.isUhdSource({'Name': '4K'}), isTrue);
+      expect(Sipflix4kPolicy.isUhdSource({'Name': 'Back4Kids'}), isFalse);
+      expect(Sipflix4kPolicy.isUhdSource({'Width': 3840}), isTrue);
+      expect(
+        Sipflix4kPolicy.defaultSource(thin,
+            cannotPlay4k: true, serverRef: iduck)?['Id'],
+        'b',
+      );
+      expect(
+        Sipflix4kPolicy.defaultSource(thin,
+            cannotPlay4k: false, serverRef: delta)?['Id'],
+        'b',
+      );
+    });
+
+    test('a stale/remembered 4K id is replaced, a manual HD pick is kept', () {
+      expect(
+        Sipflix4kPolicy.effectiveSourceId(versions, 'uhd',
+            cannotPlay4k: false, serverRef: delta),
+        'hd',
+      );
+      expect(
+        Sipflix4kPolicy.effectiveSourceId(versions, 'uhd',
+            cannotPlay4k: true, serverRef: iduck),
+        'hd',
+      );
+      expect(
+        Sipflix4kPolicy.effectiveSourceId(versions, 'hd',
+            cannotPlay4k: true, serverRef: alpha),
+        'hd',
+      );
+      // A capable box on AlphaV2 may still choose 4K by hand.
+      expect(
+        Sipflix4kPolicy.effectiveSourceId(versions, 'uhd',
+            cannotPlay4k: false, serverRef: alpha),
+        'uhd',
+      );
+      expect(
+        Sipflix4kPolicy.effectiveSourceId(versions, null,
+            cannotPlay4k: false, serverRef: iduck),
+        'uhd',
+        reason: 'capable box, non-Sipflix ordering preserved',
+      );
+      expect(
+        Sipflix4kPolicy.effectiveSourceId(const [], 'x', serverRef: delta),
+        'x',
+      );
+    });
+  });
 }
+

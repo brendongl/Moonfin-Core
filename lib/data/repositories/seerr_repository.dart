@@ -2,6 +2,7 @@ import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../auth/repositories/session_repository.dart';
+import '../../sipflix/sipflix_seerr_config.dart';
 import '../services/seerr/seerr_api_models.dart';
 import '../services/seerr/seerr_discover_sliders.dart';
 import '../services/seerr/seerr_http_client.dart';
@@ -51,6 +52,10 @@ class SeerrRepository {
   static const _discoverSlidersCacheDurationMs = 5 * 60 * 1000;
 
   bool get isAvailable => _isAvailable;
+
+  /// Sipflix fork: true when this session talks to Seerr directly (no
+  /// Moonfin server plugin on this server).
+  bool get isSipflixDirect => _httpClient?.isDirect ?? false;
   bool get isMoonfinMode => _isMoonfinMode;
 
   /// Whether the server has Seerr configured and enabled, regardless of whether
@@ -148,14 +153,13 @@ class SeerrRepository {
       return;
     }
 
-    _initClient(MoonfinProxyConfig(
-      jellyfinBaseUrl: baseUrl,
-      jellyfinToken: token,
-    ));
     _isMoonfinMode = true;
 
     try {
-      final status = await _httpClient!.getMoonfinStatus();
+      final status = await _connect(MoonfinProxyConfig(
+        jellyfinBaseUrl: baseUrl,
+        jellyfinToken: token,
+      ));
       _isAvailable = status.authenticated;
       _serverReportsEnabled = status.enabled;
     } catch (_) {
@@ -164,9 +168,40 @@ class SeerrRepository {
     }
   }
 
-  void _initClient(MoonfinProxyConfig proxyConfig) {
+  /// Sipflix fork: picks the transport for this server and returns its
+  /// status. Servers with a configured Seerr and no plugin go direct; Silo
+  /// tries its plugin shim first and falls back to direct.
+  Future<MoonfinStatusResponse> _connect(MoonfinProxyConfig proxyConfig) async {
+    final endpoint = SipflixSeerrConfig.forRef(_session.activeServerId) ??
+        SipflixSeerrConfig.forRef(proxyConfig.jellyfinBaseUrl);
+    if (endpoint == null || endpoint.mode == SipflixSeerrMode.direct) {
+      _initClient(proxyConfig, endpoint: endpoint);
+      return _httpClient!.getMoonfinStatus();
+    }
+    _initClient(proxyConfig);
+    try {
+      final status = await _httpClient!.getMoonfinStatus();
+      if (status.enabled) return status;
+    } catch (_) {}
+    _initClient(proxyConfig, endpoint: endpoint);
+    return _httpClient!.getMoonfinStatus();
+  }
+
+  void _initClient(
+    MoonfinProxyConfig proxyConfig, {
+    SipflixSeerrEndpoint? endpoint,
+  }) {
     _httpClient?.close();
-    _httpClient = SeerrHttpClient(proxyConfig: proxyConfig);
+    _httpClient = SeerrHttpClient(
+      proxyConfig: proxyConfig,
+      direct: endpoint == null
+          ? null
+          : sipflixSeerrDirectAuthFor(
+              endpoint: endpoint,
+              serverRecordId: _session.activeServerId,
+              userId: _session.activeUserId,
+            ),
+    );
     _cachedPublicSettings = null;
     _discoverSliders = null;
   }
@@ -214,12 +249,10 @@ class SeerrRepository {
     if (userId == null) throw StateError('No active user');
     _lastUserId = userId;
 
-    _initClient(MoonfinProxyConfig(
+    final status = await _connect(MoonfinProxyConfig(
       jellyfinBaseUrl: jellyfinBaseUrl,
       jellyfinToken: jellyfinToken,
     ));
-
-    final status = await _httpClient!.getMoonfinStatus();
     final effectiveEnabled = status.enabled && status.authenticated;
     _serverReportsEnabled = status.enabled;
 

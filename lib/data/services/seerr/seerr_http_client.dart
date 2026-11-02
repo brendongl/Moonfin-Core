@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 
+import '../../../sipflix/sipflix_seerr_config.dart';
 import '../log_service.dart';
 import 'seerr_error.dart';
 import 'seerr_models.dart';
@@ -11,9 +12,15 @@ import 'seerr_models.dart';
 class SeerrHttpClient {
   final MoonfinProxyConfig proxyConfig;
 
+  /// Sipflix fork: when set, every call goes straight to this Seerr instead
+  /// of through the Moonfin server plugin (which our Emby servers lack).
+  final SipflixSeerrDirectAuth? direct;
+
+  bool get isDirect => direct != null;
+
   late final Dio _dio;
 
-  SeerrHttpClient({required this.proxyConfig}) {
+  SeerrHttpClient({required this.proxyConfig, this.direct}) {
     _dio = Dio(BaseOptions(
       connectTimeout: const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
@@ -45,6 +52,10 @@ class SeerrHttpClient {
       },
     ));
     _dio.interceptors.add(_ProxyUnwrapInterceptor());
+    final directAuth = direct;
+    if (directAuth != null) {
+      _dio.interceptors.add(SipflixSeerrDirectInterceptor(directAuth, _dio));
+    }
   }
 
   static LogService? get _log =>
@@ -56,6 +67,8 @@ class SeerrHttpClient {
       path.startsWith('/') ? path.substring(1) : path;
 
   String _apiUrl(String path) {
+    final directAuth = direct;
+    if (directAuth != null) return directAuth.endpoint.apiUrl(path);
     return '${proxyConfig.jellyfinBaseUrl}/Moonfin/Seerr/Api/${_trimSlash(path)}';
   }
 
@@ -64,6 +77,7 @@ class SeerrHttpClient {
   }
 
   Options _authOptions([Options? existing]) {
+    if (isDirect) return existing ?? Options();
     final headers = <String, dynamic>{
       'Authorization': 'MediaBrowser Token="${proxyConfig.jellyfinToken}"',
     };
@@ -839,6 +853,8 @@ class SeerrHttpClient {
   }
 
   Future<List<dynamic>> getRadarrCalendar({String? start, String? end}) async {
+    // Plugin-only route; stock Seerr has no calendar.
+    if (isDirect) return const [];
     final response = await _dio.get(
       _moonfinUrl('Radarr/Calendar'),
       queryParameters: {
@@ -852,6 +868,7 @@ class SeerrHttpClient {
   }
 
   Future<List<dynamic>> getSonarrCalendar({String? start, String? end}) async {
+    if (isDirect) return const [];
     final response = await _dio.get(
       _moonfinUrl('Sonarr/Calendar'),
       queryParameters: {
@@ -865,6 +882,8 @@ class SeerrHttpClient {
   }
 
   Future<MoonfinStatusResponse> getMoonfinStatus() async {
+    final directAuth = direct;
+    if (directAuth != null) return _directStatus(directAuth);
     final response = await _dio.get(
       _moonfinUrl('Status'),
       options: _authOptions(),
@@ -878,6 +897,20 @@ class SeerrHttpClient {
     required String password,
     String authType = 'jellyfin',
   }) async {
+    final directAuth = direct;
+    if (directAuth != null) {
+      try {
+        final user = await directAuth.login(
+          _dio,
+          username,
+          password,
+          remember: true,
+        );
+        return _directLoginResponse(user);
+      } on SipflixSeerrLoginException catch (e) {
+        throw Exception(e.message);
+      }
+    }
     final response = await _dio.post(
       _moonfinUrl('Login'),
       data: MoonfinLoginRequest(
@@ -901,6 +934,19 @@ class SeerrHttpClient {
   Future<MoonfinQuickConnectResult> moonfinQuickConnectLogin({
     String? username,
   }) async {
+    final directAuth = direct;
+    if (directAuth != null) {
+      // No password-less bridge without the plugin: use what the box holds.
+      if (await directAuth.silentLogin(_dio)) {
+        final user = await directAuth.me(_dio);
+        return MoonfinQuickConnectResult(
+          success: user != null,
+          seerrUserId: (user?['id'] as num?)?.toInt(),
+          displayName: _directDisplayName(user),
+        );
+      }
+      return const MoonfinQuickConnectResult(errorCode: 'sso_unsupported');
+    }
     final response = await _dio.post(
       _moonfinUrl('Login'),
       data: {
@@ -921,6 +967,15 @@ class SeerrHttpClient {
   }
 
   Future<void> moonfinLogout() async {
+    final directAuth = direct;
+    if (directAuth != null) {
+      try {
+        await _dio.post(_apiUrl('auth/logout'));
+      } catch (_) {}
+      await directAuth.clearSession();
+      await directAuth.forgetPromptCredentials();
+      return;
+    }
     final response = await _dio.delete(
       _moonfinUrl('Logout'),
       options: _authOptions(),
@@ -929,6 +984,11 @@ class SeerrHttpClient {
   }
 
   Future<MoonfinValidateResponse> moonfinValidate() async {
+    final directAuth = direct;
+    if (directAuth != null) {
+      final user = await directAuth.me(_dio);
+      return MoonfinValidateResponse(valid: user != null);
+    }
     final response = await _dio.get(
       _moonfinUrl('Validate'),
       options: _authOptions(),
@@ -936,6 +996,51 @@ class SeerrHttpClient {
     _requireSuccess(response, 'moonfinValidate');
     return MoonfinValidateResponse.fromJson(response.data as Map<String, dynamic>);
   }
+
+  // Sipflix fork: the plugin's Status/Login answers, built from stock Seerr.
+  Future<MoonfinStatusResponse> _directStatus(
+    SipflixSeerrDirectAuth directAuth,
+  ) async {
+    var user = await directAuth.me(_dio);
+    if (user == null && await directAuth.silentLogin(_dio)) {
+      user = await directAuth.me(_dio);
+    }
+    if (user == null) {
+      // Reachable? A dead Seerr must read as unavailable, not "sign in".
+      await getStatus();
+      return MoonfinStatusResponse(
+        enabled: true,
+        url: directAuth.endpoint.baseUrl,
+      );
+    }
+    return MoonfinStatusResponse(
+      enabled: true,
+      authenticated: true,
+      url: directAuth.endpoint.baseUrl,
+      seerrUserId: (user['id'] as num?)?.toInt(),
+      displayName: _directDisplayName(user),
+      avatar: user['avatar']?.toString(),
+      permissions: (user['permissions'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  static String? _directDisplayName(Map<String, dynamic>? user) {
+    if (user == null) return null;
+    for (final key in ['displayName', 'username', 'jellyfinUsername']) {
+      final v = user[key]?.toString().trim();
+      if (v != null && v.isNotEmpty) return v;
+    }
+    return null;
+  }
+
+  static MoonfinLoginResponse _directLoginResponse(Map<String, dynamic> user) =>
+      MoonfinLoginResponse(
+        success: true,
+        seerrUserId: (user['id'] as num?)?.toInt(),
+        displayName: _directDisplayName(user),
+        avatar: user['avatar']?.toString(),
+        permissions: (user['permissions'] as num?)?.toInt() ?? 0,
+      );
 
   void close() {
     _dio.close();

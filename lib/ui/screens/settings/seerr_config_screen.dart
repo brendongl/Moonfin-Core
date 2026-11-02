@@ -8,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../../auth/repositories/user_repository.dart';
 import '../../../data/repositories/seerr_repository.dart';
 import '../../../data/services/local_notification_bootstrap.dart';
 import '../../../data/services/plugin_sync_service.dart';
@@ -83,7 +84,7 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
       if (event is! KeyDownEvent) return KeyEventResult.ignored;
       if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
         final seerrAvailable =
-            _syncService.pluginAvailable && _syncService.seerrEnabled;
+            _syncService.seerrBackendAvailable;
         final showSeerrSettings = seerrAvailable && _seerrPrefs.enabled;
         if (showSeerrSettings) {
           _accountCardFocusNode.requestFocus();
@@ -92,7 +93,7 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
       }
       if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
         final seerrAvailable =
-            _syncService.pluginAvailable && _syncService.seerrEnabled;
+            _syncService.seerrBackendAvailable;
         final showSeerrSettings = seerrAvailable && _seerrPrefs.enabled;
         if (showSeerrSettings) {
           _refreshFocusNode.requestFocus();
@@ -135,7 +136,7 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
   }
 
   Future<void> _loadSeerrStatus({bool showLoading = false}) async {
-    if (!_syncService.pluginAvailable || !_syncService.seerrEnabled) {
+    if (!_syncService.seerrBackendAvailable) {
       if (!mounted) return;
       setState(() {
         _seerrStatus = null;
@@ -428,7 +429,7 @@ class _SeerrConfigScreenState extends State<SeerrConfigScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final seerrAvailable =
-        _syncService.pluginAvailable && _syncService.seerrEnabled;
+        _syncService.seerrBackendAvailable;
     final showSeerrSettings = seerrAvailable && _seerrPrefs.enabled;
     final seerrLabel = _seerrPrefs.labelOrDefault(l10n.seerr);
 
@@ -923,6 +924,12 @@ class _SeerrLoginCardState extends State<_SeerrLoginCard> {
   @override
   void initState() {
     super.initState();
+    // Sipflix fork: Seerr accepts the media-server account, so start from
+    // the signed-in user's name; only the password is left to type.
+    if (GetIt.instance.isRegistered<UserRepository>()) {
+      _usernameController.text =
+          GetIt.instance<UserRepository>().currentUser?.name ?? '';
+    }
     _usernameController.addListener(_onCredentialChanged);
     _passwordController.addListener(_onCredentialChanged);
   }

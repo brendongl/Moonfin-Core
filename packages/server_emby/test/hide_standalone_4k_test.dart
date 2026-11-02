@@ -31,6 +31,7 @@ void main() {
 
   tearDown(() async {
     EmbyMediaServerClient.hideStandalone4k = () => false;
+    EmbyMediaServerClient.hideStandalone4kForServer = (_) => false;
     await server.close(force: true);
   });
 
@@ -76,5 +77,21 @@ void main() {
       is4K: true,
     );
     expect(seen.single.queryParameters['Is4K'], 'true');
+  });
+
+  test('per-server hook hides 4K for that server only (Delta HD-only)',
+      () async {
+    final base = 'http://127.0.0.1:${server.port}';
+    EmbyMediaServerClient.hideStandalone4kForServer = (url) => url == base;
+    await client.itemsApi.getItems(
+        recursive: true, includeItemTypes: ['Movie']);
+    expect(seen.single.queryParameters['Is4K'], 'false');
+
+    seen.clear();
+    EmbyMediaServerClient.hideStandalone4kForServer =
+        (url) => url == 'https://emby2.n2.d-crypt.io';
+    await client.itemsApi.getItems(
+        recursive: true, includeItemTypes: ['Movie']);
+    expect(seen.single.queryParameters.containsKey('Is4K'), isFalse);
   });
 }

@@ -152,13 +152,30 @@ class Sipflix4kPolicy {
   }
 
   /// Whether a single media [source] carries a 4K video stream.
+  ///
+  /// A source without video-stream data (some list endpoints and Emby's
+  /// multi-version stubs omit it) falls back to its own Width, then to a
+  /// 2160p/4K/UHD tag in its Name or Path, so a thin 4K version is not
+  /// mistaken for the HD one.
   static bool isUhdSource(Map source) {
     final streams = source['MediaStreams'];
-    if (streams is! List) return false;
-    return _hasUhdVideo(
-      streams.whereType<Map>().map((m) => m.cast<String, dynamic>()),
-    );
+    if (streams is List) {
+      final typed = streams
+          .whereType<Map>()
+          .map((m) => m.cast<String, dynamic>())
+          .toList();
+      if (typed.any((s) => s['Type'] == 'Video')) return _hasUhdVideo(typed);
+    }
+    final width = source['Width'];
+    if (width is num && width > 0) return width >= uhdMinWidth;
+    final label = '${source['Name'] ?? ''} ${source['Path'] ?? ''}';
+    return _uhdLabel.hasMatch(label);
   }
+
+  static final RegExp _uhdLabel = RegExp(
+    r'(^|[^a-z0-9])(2160p|4k|uhd)([^a-z0-9]|$)',
+    caseSensitive: false,
+  );
 
   static const String castQueueUnsupportedMessage =
       'This remote player cannot keep the selected versions for a queue. '
@@ -213,10 +230,13 @@ class Sipflix4kPolicy {
       return true;
     }
     final streams = source['MediaStreams'];
-    return streams is List &&
+    if (streams is List &&
         exceedsDeltaHd(
           streams.whereType<Map>().map((m) => m.cast<String, dynamic>()),
-        );
+        )) {
+      return true;
+    }
+    return isUhdSource(source);
   }
 
   /// Strict server restriction, independent of device codec capabilities or
@@ -288,6 +308,34 @@ class Sipflix4kPolicy {
     if (!(cannotPlay4k ?? isFragileHevcDecoder)) return sources;
     final hd = sources.where((s) => !isUhdSource(s)).toList();
     return hd.isEmpty ? sources : hd;
+  }
+
+  /// The source id playback should use: [selectedId] when it is still one
+  /// of the [selectableSources] (a manual pick), otherwise [defaultSource].
+  /// A stale or server-remembered 4K id never bypasses the policy on Delta
+  /// or on a box that cannot play 4K.
+  static String? effectiveSourceId(
+    List<Map<String, dynamic>> sources,
+    String? selectedId, {
+    bool? cannotPlay4k,
+    String? serverRef,
+  }) {
+    if (sources.isEmpty) return selectedId;
+    final options = selectableSources(
+      sources,
+      cannotPlay4k: cannotPlay4k,
+      serverRef: serverRef,
+    );
+    if (selectedId != null &&
+        selectedId.isNotEmpty &&
+        options.any((s) => s['Id']?.toString() == selectedId)) {
+      return selectedId;
+    }
+    return defaultSource(
+      sources,
+      cannotPlay4k: cannotPlay4k,
+      serverRef: serverRef,
+    )?['Id']?.toString();
   }
 
   /// Alpha and Delta default to the smallest eligible file on every device.

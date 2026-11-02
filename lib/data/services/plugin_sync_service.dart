@@ -24,6 +24,7 @@ import '../../preference/seerr_preferences.dart';
 import '../../preference/seerr_row_config.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
+import '../../sipflix/sipflix_seerr_config.dart';
 
 enum _PluginAvailabilityStatus { available, unavailable, unknown }
 
@@ -79,7 +80,19 @@ class PluginSyncService extends ChangeNotifier {
   bool _seerrEnabled = false;
   bool get seerrEnabled => _seerrEnabled;
   bool get seerrAvailable =>
-      _pluginAvailable && _seerrEnabled && _prefs.get(UserPreferences.seerrEnabled);
+      _seerrBackendReachable &&
+      _seerrEnabled &&
+      _prefs.get(UserPreferences.seerrEnabled);
+
+  /// Sipflix fork: this server has no Moonfin plugin Seerr but a Seerr the
+  /// app talks to directly (see `SipflixSeerrConfig`).
+  bool _sipflixDirectSeerr = false;
+  bool get sipflixDirectSeerr => _sipflixDirectSeerr;
+  bool get _seerrBackendReachable => _pluginAvailable || _sipflixDirectSeerr;
+
+  /// Whether Seerr can be used on this server at all, through the plugin or
+  /// directly. Gates the Seerr settings screen and its sign-in card.
+  bool get seerrBackendAvailable => _seerrBackendReachable && _seerrEnabled;
   bool _seerrInfoAvailable = false;
   bool get seerrInfoAvailable => _seerrInfoAvailable;
 
@@ -245,6 +258,7 @@ class PluginSyncService extends ChangeNotifier {
     _pluginVersion = null;
     _seerrUrl = null;
     _seerrEnabled = false;
+    _sipflixDirectSeerr = false;
     _seerrInfoAvailable = false;
     _mdblistAvailable = false;
     _tmdbAvailable = false;
@@ -277,6 +291,25 @@ class PluginSyncService extends ChangeNotifier {
   }
 
   Future<_PluginAvailabilityStatus> _refreshAvailabilityStatus(
+    MediaServerClient client,
+  ) async {
+    final status = await _refreshPluginAvailabilityStatus(client);
+    _applySipflixDirectSeerr(client);
+    return status;
+  }
+
+  /// Sipflix fork: a server with a configured Seerr and no plugin Seerr gets
+  /// the direct transport. Nothing else of the plugin is pretended.
+  void _applySipflixDirectSeerr(MediaServerClient client) {
+    if (_pluginAvailable && _seerrEnabled) return;
+    if (SipflixSeerrConfig.forRef(client.baseUrl) == null) return;
+    _sipflixDirectSeerr = true;
+    _seerrEnabled = true;
+    _seerrUrl ??= SipflixSeerrConfig.forRef(client.baseUrl)?.baseUrl;
+    notifyListeners();
+  }
+
+  Future<_PluginAvailabilityStatus> _refreshPluginAvailabilityStatus(
     MediaServerClient client,
   ) async {
     // A re-ping of the same session keeps the incomplete recordings it has
@@ -737,7 +770,7 @@ class PluginSyncService extends ChangeNotifier {
     // A session the plugin kept from an earlier sign in is already live, and
     // the home loads its rows with it. Signing in again would swap the Seerr
     // client under those loads and reload the home for nothing.
-    if (_pluginAvailable) {
+    if (_seerrBackendReachable) {
       await seerrRepo.ensureInitialized();
       if (seerrRepo.isAvailable) {
         await _enableSeerrOnceSignedIn(client);
@@ -758,10 +791,13 @@ class PluginSyncService extends ChangeNotifier {
     for (final delay in attemptDelays) {
       if (delay > Duration.zero) await Future<void>.delayed(delay);
 
-      if (!_pluginAvailable) {
+      if (!_seerrBackendReachable) {
         final status = await _refreshAvailabilityStatus(client);
-        if (status == _PluginAvailabilityStatus.unavailable) return false;
-        if (!_pluginAvailable) continue;
+        if (status == _PluginAvailabilityStatus.unavailable &&
+            !_sipflixDirectSeerr) {
+          return false;
+        }
+        if (!_seerrBackendReachable) continue;
       }
 
       try {

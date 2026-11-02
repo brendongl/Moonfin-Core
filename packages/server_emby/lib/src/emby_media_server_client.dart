@@ -34,6 +34,15 @@ class EmbyMediaServerClient extends MediaServerClient {
 
   static bool Function() hideStandalone4k = () => false;
 
+  /// Sipflix fork: per-server variant of [hideStandalone4k]. Delta is HD-only
+  /// on every device, so its 4K-only library items are hidden even on boxes
+  /// that could decode them. Receives the client's current base URL.
+  static bool Function(String baseUrl) hideStandalone4kForServer =
+      (_) => false;
+
+  bool get _hides4k =>
+      hideStandalone4k() || hideStandalone4kForServer(_baseUrl);
+
   static final _listPath = RegExp(
     r'^/(Items|Users/[^/]+/Items|Users/[^/]+/Items/(Resume|Latest)|Shows/NextUp)$',
   );
@@ -107,7 +116,7 @@ class EmbyMediaServerClient extends MediaServerClient {
     _dio.interceptors.add(InterceptorsWrapper(
       onRequest: (options, handler) {
         if (options.method == 'GET' &&
-            hideStandalone4k() &&
+            _hides4k &&
             _listPath.hasMatch(options.path) &&
             !options.queryParameters.containsKey('Ids') &&
             !options.queryParameters.containsKey('Is4K') &&
@@ -151,7 +160,7 @@ class EmbyMediaServerClient extends MediaServerClient {
             RegExp(r'/(Resume|Latest)$|^/Shows/NextUp$').hasMatch(path) ||
             isFavoriteQuery;
         if (response.requestOptions.method == 'GET' &&
-            hideStandalone4k() &&
+            _hides4k &&
             _postFilterPath.hasMatch(path) &&
             // The probe itself (and any explicit Ids-based lookup) must
             // bypass this filter, or every probe would spawn another probe.

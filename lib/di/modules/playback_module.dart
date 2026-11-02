@@ -422,17 +422,30 @@ void registerPlaybackModule() {
     var prepared = item;
     // Home rows and auto-next often contain no version metadata. Fetch it
     // before choosing, so server ordering cannot bypass the smallest policy.
-    if (Sipflix4kPolicy.prefersSmallest(item.serverId) &&
+    // Boxes that can't play 4K need them too, on every server, so a thin
+    // item's 4K first version is never handed to the player.
+    final strict = Sipflix4kPolicy.prefersSmallest(item.serverId);
+    if ((strict || Sipflix4kPolicy.isFragileHevcDecoder) &&
         item.mediaSources.isEmpty && !item.isAudioLike &&
         item.type != 'TvChannel' && item.type != 'LiveTvChannel') {
       final client = _resolveClientForServerId(item.serverId);
-      if (client == null) throw StateError('Cannot load versions for this server');
-      final raw = await client.itemsApi.getItem(item.id);
-      prepared = AggregatedItem(id: item.id, serverId: item.serverId, rawData: raw);
+      if (client == null) {
+        if (strict) throw StateError('Cannot load versions for this server');
+      } else {
+        try {
+          final raw = await client.itemsApi.getItem(item.id);
+          prepared =
+              AggregatedItem(id: item.id, serverId: item.serverId, rawData: raw);
+        } catch (_) {
+          // Alpha/Delta must not guess. Elsewhere the post-resolve 4K
+          // safety net still refuses a 4K stream on a fragile box.
+          if (strict) rethrow;
+        }
+      }
     }
-    final preferredId = selectedId ?? Sipflix4kPolicy.defaultSource(
-      prepared.mediaSources, serverRef: prepared.serverId,
-    )?['Id']?.toString();
+    final preferredId = Sipflix4kPolicy.effectiveSourceId(
+      prepared.mediaSources, selectedId, serverRef: prepared.serverId,
+    );
     return (item: prepared, mediaSourceId: preferredId);
   };
 
