@@ -60,7 +60,11 @@ class _Sessions extends Fake implements SessionRepository {
   }
 
   @override
-  Future<void> destroyCurrentSession({bool tokenKnownInvalid = false}) async =>
+  Future<void> destroyCurrentSession({
+    bool tokenKnownInvalid = false,
+    bool forgetAccount = true,
+    String? onlyIfActive,
+  }) async =>
       fail('Switch must not sign out existing accounts');
 }
 

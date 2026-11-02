@@ -32,6 +32,11 @@ import 'image_source.dart';
 
 enum _AccountDialogAction { quickConnect }
 
+/// Where Switch User goes when the chosen account can't be switched to
+/// directly: the user picker of that account's server.
+String switchUserFallbackRoute(String serverId) =>
+    '${Destinations.server}?serverId=${Uri.encodeComponent(serverId)}';
+
 void showUserMenu(BuildContext context) {
   showFocusRestoringDialog<_AccountDialogAction>(
     context: context,
@@ -174,9 +179,10 @@ class _AccountDialogState extends State<_AccountDialog> {
     }
 
     Navigator.of(context).pop();
-    router.go(
-      '${Destinations.login}?serverId=${account.server.id}&username=${Uri.encodeComponent(account.user.name)}',
-    );
+    // Sipflix (2400062): Switch User ends on that server's user picker
+    // ("Who's watching"), never on "Saved Servers". The picker still lists
+    // the account, and choosing it opens its sign-in page.
+    router.go(switchUserFallbackRoute(account.server.id));
   }
 
   Future<void> _signOutCurrent() async {

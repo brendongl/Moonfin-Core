@@ -75,7 +75,9 @@ class _ServerScreenState extends State<ServerScreen> {
           id: u.id,
           name: u.name,
           imageTag: u.imageTag,
-          hasToken: true,
+          // Sipflix (2400062): a refused token is blanked, not the account
+          // removed. Such an account goes straight to its password page.
+          hasToken: u.accessToken.isNotEmpty,
           hasPassword: true,
         );
       }

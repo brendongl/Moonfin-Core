@@ -345,7 +345,12 @@ class SessionRepository {
             // stored credentials.
             _activeServerId = serverId;
             _activeUserId = userId;
-            await destroyCurrentSession(tokenKnownInvalid: true);
+            // Sipflix fork (2400062): a refused token is not a request to
+            // remove the account. Keep it on the picker, drop the token.
+            await destroyCurrentSession(
+              tokenKnownInvalid: true,
+              forgetAccount: false,
+            );
             if (vaultCredentials != null &&
                 SipflixServers.isSipflixServerRecord(server)) {
               appRouter.go(
@@ -644,8 +649,31 @@ class SessionRepository {
     } catch (_) {}
   }
 
-  Future<void> destroyCurrentSession({bool tokenKnownInvalid = false}) async {
+  ///
+  /// [forgetAccount] removes the stored user from this device. Only an
+  /// explicit Sign Out may do that. Sipflix fork (1.3.0 build 2400062): a
+  /// teardown the user did not ask for (a 401, a token the server refused)
+  /// passes false, which keeps the account on the "Who's watching" picker and
+  /// the last server remembered, and only drops the refused token. Before,
+  /// a 401 behind a refused Silo playback emptied Silo's stored users, and
+  /// Back from the sign-in screen then fell through to "Saved Servers".
+  ///
+  /// [onlyIfActive], when given, is the server the caller meant to end. If
+  /// another session became active while this one waited for playback to
+  /// stop (a Switch User racing a stale 401), nothing is torn down.
+  Future<void> destroyCurrentSession({
+    bool tokenKnownInvalid = false,
+    bool forgetAccount = true,
+    String? onlyIfActive,
+  }) async {
     await _stopPlaybackForSessionChange();
+    if (onlyIfActive != null && _activeServerId != onlyIfActive) {
+      _logger.w(
+        'Skipping teardown of $onlyIfActive: the active session is now '
+        '$_activeServerId.',
+      );
+      return;
+    }
     _remoteVolumeGeneration++;
     _remoteNavigationGeneration++;
     _remoteSearch?.close();
@@ -692,14 +720,24 @@ class SessionRepository {
     if (serverId != null) {
       await _credentialStore.deleteToken(serverId);
       if (userId != null) {
-        await _authStore.removeUser(serverId, userId);
+        if (forgetAccount) {
+          await _authStore.removeUser(serverId, userId);
+        } else {
+          await _dropStoredToken(serverId, userId);
+        }
       }
       _clientFactory.removeClient(serverId);
       resetActiveStreamResolver();
       clearAutoDownloadForSignOut();
     }
 
-    await _authPrefs.setLastServerId('');
+    // Kept on an involuntary teardown so startup and Back land on this
+    // server's user picker instead of the generic "Saved Servers" list.
+    if (forgetAccount || serverId == null) {
+      await _authPrefs.setLastServerId('');
+    } else {
+      await _authPrefs.setLastServerId(serverId);
+    }
     await _authPrefs.setLastUserId('');
     if (_authPrefs.loginBehavior != UserSelectBehavior.currentUser) {
       await _authPrefs.clearAutoLogin();
@@ -711,6 +749,94 @@ class SessionRepository {
     _userRepository.setCurrentUser(null);
     _refreshCarBrowseTree(signedIn: false);
     _setState(SessionState.ready);
+  }
+
+  /// Keeps [userId] on [serverId] in the auth store but blanks the token the
+  /// server refused, so the account stays on the picker and signs in again
+  /// with its password (or the box's stored credentials) instead of vanishing.
+  Future<void> _dropStoredToken(String serverId, String userId) async {
+    try {
+      final stored = _authStore.getUser(serverId, userId);
+      if (stored == null || stored.accessToken.isEmpty) return;
+      await _authStore.putUser(stored.copyWith(accessToken: ''));
+    } catch (error) {
+      _logger.w('Could not clear the refused token for $userId: $error');
+    }
+  }
+
+  /// Checks whether the server still accepts [client]'s token, outside the
+  /// client's own interceptors (a 401 here must not re-enter
+  /// [handleUnauthorized], whose pending recovery it would otherwise wait on).
+  /// True: accepted. False: the server answered 401. Null: no usable answer.
+  @visibleForTesting
+  Future<bool?> Function(MediaServerClient client) tokenCheck =
+      _defaultTokenCheck;
+
+  /// Marks [serverId]/[userId] as the active session without the client and
+  /// socket bring-up of [switchCurrentSession], for a test of the teardown.
+  @visibleForTesting
+  void debugSetActiveSession(String serverId, String userId) {
+    _activeServerId = serverId;
+    _activeUserId = userId;
+  }
+
+  static Future<bool?> _defaultTokenCheck(MediaServerClient client) async {
+    final token = client.accessToken;
+    final userId = client.userId;
+    if (token == null || token.isEmpty || userId == null || userId.isEmpty) {
+      return false;
+    }
+    final isEmby = client.serverType == ServerType.emby;
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: client.baseUrl,
+        connectTimeout: const Duration(seconds: 6),
+        receiveTimeout: const Duration(seconds: 6),
+        validateStatus: (_) => true,
+        headers: {
+          'Authorization': buildServerAuthorizationHeader(
+            scheme: isEmby ? 'Emby' : 'MediaBrowser',
+            deviceInfo: client.deviceInfo,
+            accessToken: token,
+          ),
+          if (isEmby) 'X-Emby-Token': token,
+        },
+      ),
+    );
+    try {
+      final response = await dio.get<dynamic>('/Users/$userId');
+      final status = response.statusCode ?? 0;
+      if (status >= 200 && status < 300) return true;
+      if (status == 401) return false;
+      return null;
+    } catch (_) {
+      return null;
+    } finally {
+      dio.close(force: true);
+    }
+  }
+
+  /// When [tokenCheck] last confirmed a server still accepts its token, so a
+  /// burst of stray 401s (a progress ping every 5 s) costs one check, not one
+  /// each.
+  final Map<String, ({String token, DateTime at})> _tokenConfirmedAt = {};
+  static const _tokenConfirmTtl = Duration(seconds: 30);
+
+  Future<bool?> _confirmToken(MediaServerClient client, String serverId) async {
+    final token = client.accessToken ?? '';
+    final last = _tokenConfirmedAt[serverId];
+    if (last != null &&
+        last.token == token &&
+        DateTime.now().difference(last.at) < _tokenConfirmTtl) {
+      return true;
+    }
+    final accepted = await tokenCheck(client);
+    if (accepted == true) {
+      _tokenConfirmedAt[serverId] = (token: token, at: DateTime.now());
+    } else {
+      _tokenConfirmedAt.remove(serverId);
+    }
+    return accepted;
   }
 
   static const _signedOutMessage =
@@ -749,6 +875,25 @@ class SessionRepository {
       return false;
     }
     try {
+      // Sipflix fork (2400062): one 401 is not proof the session is dead. An
+      // endpoint can refuse a request the token is fine for, and a request
+      // sent before a session switch can come back after it. Ask the server
+      // about the token itself before ending anything; only a 401 to that
+      // signs the viewer out. No answer at all keeps the session too.
+      final accepted = await _confirmToken(client, serverId);
+      if (_activeServerId != serverId ||
+          !_isActiveServerClient(client, serverId)) {
+        return false;
+      }
+      if (accepted != false) {
+        _logger.w(
+          'A request to $serverId got 401 but the token is '
+          '${accepted == true ? 'still accepted' : 'unverifiable'}; '
+          'keeping the session.',
+        );
+        return false;
+      }
+
       final vaultCredentials = await SipflixCredentialVault().read(serverId: serverId);
       final server = _serverRepository.getServer(serverId);
 
@@ -823,8 +968,14 @@ class SessionRepository {
     required bool hadStoredCredentials,
   }) async {
     // The token is already rejected; logout/push-unregister would only add
-    // more 401s (and could re-enter this hook).
-    await destroyCurrentSession(tokenKnownInvalid: true);
+    // more 401s (and could re-enter this hook). The account stays stored:
+    // nobody asked to remove it.
+    await destroyCurrentSession(
+      tokenKnownInvalid: true,
+      forgetAccount: false,
+      onlyIfActive: serverId,
+    );
+    if (_activeServerId != null) return; // Another session took over.
     if (hadStoredCredentials) {
       // Sipflix: the same recovery path a server-side account move already
       // uses (SipflixSignIn.probe) — ask every saved server where this

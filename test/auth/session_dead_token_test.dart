@@ -91,13 +91,20 @@ class _TestClientFactory extends Fake implements MediaServerClientFactory {
 }
 
 class _TestAuthStore extends Fake implements AuthenticationStore {
-  final PrivateUser user;
+  PrivateUser user;
   int removedUsers = 0;
 
   _TestAuthStore(this.user);
 
   @override
   List<PrivateUser> getUsers(String serverId) => [user];
+
+  @override
+  PrivateUser? getUser(String serverId, String userId) =>
+      user.id == userId ? user : null;
+
+  @override
+  Future<void> putUser(PrivateUser user) async => this.user = user;
 
   @override
   Future<void> removeUser(String serverId, String userId) async {
@@ -230,7 +237,10 @@ void main() {
         reason: 'logout authenticates with the same dead token',
       );
       expect(credentialStore.deletedTokens, 1);
-      expect(authStore.removedUsers, 1);
+      // Sipflix 2400062: a refused token blanks the token but never removes
+      // the account. Only an explicit Sign Out does that.
+      expect(authStore.removedUsers, 0);
+      expect(authStore.user.accessToken, isEmpty);
       expect(clientFactory.removedClients, 1);
     },
   );
