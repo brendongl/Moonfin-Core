@@ -7,6 +7,7 @@ import '../../auth/repositories/server_repository.dart';
 import '../../sipflix/sipflix_connection_manager.dart';
 import '../../sipflix/sipflix_servers.dart';
 import 'playback/player_loading_overlay.dart';
+import '../../sipflix/sipflix_lifecycle.dart';
 
 /// Sipflix: the detail page's loading state, said out loud.
 ///
@@ -37,7 +38,7 @@ class _SipflixDetailLoadingState extends State<SipflixDetailLoading> {
   void initState() {
     super.initState();
     _start = DateTime.now();
-    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+    _ticker = SipflixLifecycle.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       setState(() => _elapsed = DateTime.now().difference(_start).inSeconds);
     });

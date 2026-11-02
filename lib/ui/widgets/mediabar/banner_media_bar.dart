@@ -18,6 +18,7 @@ import '../rating_display.dart';
 import '../../util/error_message.dart';
 import 'media_bar_horizontal_key.dart';
 import 'media_bar_status_focus.dart';
+import '../../../sipflix/sipflix_lifecycle.dart';
 
 class BannerMediaBar extends StatefulWidget {
   final MediaBarViewModel viewModel;
@@ -97,7 +98,7 @@ class _BannerMediaBarState extends State<BannerMediaBar> {
     if (widget.externallyPaused) return;
     if (!widget.prefs.get(UserPreferences.mediaBarAutoAdvance)) return;
     final intervalMs = widget.prefs.get(UserPreferences.mediaBarIntervalMs);
-    _autoAdvance = Timer.periodic(Duration(milliseconds: intervalMs), (_) {
+    _autoAdvance = SipflixLifecycle.periodic(Duration(milliseconds: intervalMs), (_) {
       final items = widget.viewModel.items;
       if (items.length <= 1 || !mounted) return;
       setState(() => _index = (_index + 1) % items.length);

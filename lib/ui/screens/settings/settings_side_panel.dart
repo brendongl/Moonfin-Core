@@ -1,6 +1,6 @@
 import '../../../auth/models/server.dart';
-import '../../../data/services/media_server_client_factory.dart';
 import '../../../sipflix/sipflix_connection_manager.dart';
+import '../../../sipflix/sipflix_route_chooser.dart';
 import '../../../sipflix/sipflix_servers.dart';
 import '../../../sipflix/sipflix_settings_mode.dart';
 import '../../../sipflix/sipflix_sign_in.dart';
@@ -324,6 +324,12 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel> {
         ref.watch(isAdminProvider) &&
         adminServerSupported();
     final enablePanelAutofocus = !PlatformDetection.useMobileUi;
+    final sipflixActive = _SipflixServerSection.activeServer();
+    final sipflixRouteServer =
+        sipflixActive != null &&
+            SipflixServers.routesFor(sipflixActive).length > 1
+        ? sipflixActive
+        : null;
 
     // Kids Mode leaves one entry standing. Hiding settings outright would
     // leave no way back, and a hidden gesture is worse than an obvious tile.
@@ -358,6 +364,18 @@ class _SettingsSidePanelState extends ConsumerState<SettingsSidePanel> {
                   : null,
               onTap: () => context.pushSettingsScreen(const _AccountScreen()),
             ),
+            // Sipflix F2: the route chooser one press from the top of
+            // Settings (Basic and Advanced), not only inside Account.
+            if (sipflixRouteServer != null)
+              _PanelEntry(
+                icon: Icons.alt_route,
+                title: sipflixConnectionTitle(sipflixRouteServer),
+                subtitle: 'Choose a route, or Automatic (fastest)',
+                onTap: () => unawaited(() async {
+                  await runSipflixRouteChooser(context, sipflixRouteServer);
+                  if (mounted) setState(() {});
+                }()),
+              ),
             _PanelEntry(
               icon: Icons.tune,
               title: l10n.general,

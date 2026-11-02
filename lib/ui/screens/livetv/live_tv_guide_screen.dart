@@ -43,6 +43,7 @@ import 'guide/guide_layout_profile.dart';
 import 'guide/guide_selection.dart';
 import 'guide/guide_window.dart';
 import 'live_tv_channel_player_loader.dart';
+import '../../../sipflix/sipflix_lifecycle.dart';
 
 // Start fetching the next batch of channel programs this many rows before the
 // lazily-loaded edge, so rows are usually populated by the time they're visible.
@@ -252,7 +253,7 @@ class _LiveTvGuideScreenState extends State<LiveTvGuideScreen>
     );
     _guideHorizontalScrollController.addListener(_syncHorizontalFromGuide);
     _scheduleReanchor();
-    _displayClockTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+    _displayClockTimer = SipflixLifecycle.periodic(const Duration(seconds: 15), (_) {
       if (mounted) setState(() {});
     });
 

@@ -7,6 +7,7 @@ import 'package:server_core/server_core.dart';
 import '../data/services/media_server_client_factory.dart';
 import '../preference/user_preferences.dart';
 import 'sipflix_bandwidth_probe.dart';
+import 'sipflix_lifecycle.dart';
 import 'sipflix_log.dart';
 import 'sipflix_route_selector.dart';
 import 'sipflix_servers.dart';
@@ -64,6 +65,8 @@ class SipflixAutoBitrateService {
     bool isPlaybackActive = false,
   }) async {
     if (_inFlight || isPlaybackActive) return null;
+    // F6: never start a bandwidth probe while the app is in the background.
+    if (!SipflixLifecycle.isForeground) return null;
     if (!force && !needsMeasurement) return null;
     _inFlight = true;
     SipflixRouteSelector? reservedSelector;

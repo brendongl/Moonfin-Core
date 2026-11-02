@@ -19,6 +19,7 @@ import '../../widgets/focus/request_initial_focus.dart';
 import '../../widgets/login_scaffold.dart';
 import '../../widgets/server_type_icon.dart';
 import '../../widgets/sign_in_qr_code.dart';
+import '../../../sipflix/sipflix_lifecycle.dart';
 
 class PlexSignInScreen extends StatefulWidget {
   /// A server address typed in by hand, tried before the ones plex.tv knows.
@@ -71,7 +72,7 @@ class _PlexSignInScreenState extends State<PlexSignInScreen> {
       if (!mounted) return;
       setState(() => _pin = pin);
       // plex.tv asks native apps to poll once a second.
-      _pollTimer = Timer.periodic(const Duration(seconds: 1), (_) => _poll());
+      _pollTimer = SipflixLifecycle.periodic(const Duration(seconds: 1), (_) => _poll());
     } catch (e) {
       _showError(e);
     }

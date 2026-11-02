@@ -10,6 +10,8 @@ import 'package:media_kit/media_kit.dart';
 import 'package:server_emby/server_emby.dart' show EmbyMediaServerClient;
 import 'sipflix/sipflix_4k_policy.dart';
 import 'sipflix/sipflix_error_reporter.dart';
+import 'sipflix/sipflix_lifecycle.dart';
+import 'sipflix/sipflix_route_pin.dart';
 import 'package:moonfin_design/moonfin_design.dart' show LiquidGlassWidgets;
 import 'package:path_provider/path_provider.dart';
 import 'package:playback_core/playback_core.dart';
@@ -1040,6 +1042,13 @@ void main() async {
   try {
     GetIt.instance<AirPlayCommandBridge>().start();
   } catch (_) {}
+
+  // Sipflix F2/F6: manual route pins must be known before the first route
+  // measurement; the lifecycle hub stops Sipflix pollers in the background.
+  try {
+    await SipflixRoutePin.load();
+  } catch (_) {}
+  SipflixLifecycle.instance.attach();
 
   runApp(const MoonfinApp());
 }

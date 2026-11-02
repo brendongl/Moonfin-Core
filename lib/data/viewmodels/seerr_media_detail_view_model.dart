@@ -8,6 +8,7 @@ import '../repositories/seerr_repository.dart';
 import '../services/seerr/seerr_api_models.dart';
 import '../services/seerr/seerr_download_progress.dart';
 import '../services/seerr/seerr_error.dart';
+import '../../sipflix/sipflix_lifecycle.dart';
 
 /// Reads one flag out of Seerr's public settings.
 ///
@@ -441,7 +442,7 @@ class SeerrMediaDetailViewModel extends ChangeNotifier {
     _statusPollInterval = interval;
     _statusPollTimer = interval == null
         ? null
-        : Timer.periodic(interval, (_) => _pollStatus());
+        : SipflixLifecycle.periodic(interval, (_) => _pollStatus());
   }
 
   /// Quiet details refetch that only swaps the media payload. It never touches

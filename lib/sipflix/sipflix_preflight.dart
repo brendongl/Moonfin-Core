@@ -18,6 +18,7 @@ import '../ui/navigation/app_router.dart';
 import 'sipflix_bandwidth_probe.dart';
 import 'sipflix_bitrate_watchdog.dart';
 import 'sipflix_connection_manager.dart';
+import 'sipflix_route_pin.dart';
 import 'sipflix_servers.dart';
 import 'sipflix_route_selector.dart';
 
@@ -269,17 +270,52 @@ class SipflixPreflightController {
       }
       if (progress.aborted || !stillCurrent() || results.isEmpty) return null;
 
-      final decision = decide(
+      final best = decide(
         results: results,
         requiredMbps: requiredMbps,
         tiers: SipflixBitrateWatchdog.tiers,
       );
-      progress.markDecision(decision);
+      // A manually pinned route is never switched by preflight. It is still
+      // measured, so the verdict can warn when another route is faster and
+      // the quality cap reflects the route actually in use.
+      final pinnedId = server != null
+          ? SipflixRoutePin.pinnedRouteId(
+              SipflixConnectionManager.pinKey(server),
+            )
+          : null;
+      final SipflixPreflightDecision decision;
+      if (pinnedId != null) {
+        final pinned = respectPin(
+          best: best,
+          results: results,
+          pinnedRouteId: pinnedId,
+          requiredMbps: requiredMbps,
+          tiers: SipflixBitrateWatchdog.tiers,
+        );
+        progress.markPinned(
+          pinnedLabel:
+              routes.where((r) => r.id == pinnedId).firstOrNull?.label ??
+              pinnedId,
+          decision: pinned.decision,
+          faster: pinned.faster,
+          fasterMbps: best.sustainedMbps,
+        );
+        if (pinned.decision == null) {
+          // The pinned route did not answer: nothing to apply, play as is.
+          await Future<void>.delayed(const Duration(milliseconds: 1400));
+          return null;
+        }
+        decision = pinned.decision!;
+      } else {
+        decision = best;
+        progress.markDecision(decision);
+      }
 
       // Apply the route in place: persist the address AND retarget the live
       // client, so the resolve that follows uses the winning route without any
       // client teardown mid-flight.
-      if (server != null &&
+      if (pinnedId == null &&
+          server != null &&
           SipflixConnectionManager.currentRoute(server).id !=
               decision.route.id) {
         final applied = await SipflixConnectionManager.applyAutomaticRoute(
@@ -344,6 +380,33 @@ class SipflixPreflightController {
     }
     if (bps <= 0) return 10;
     return bps * requirementHeadroom / 1e6;
+  }
+
+  /// Pure: the verdict when the server is pinned to [pinnedRouteId].
+  ///
+  /// [decision] is [decide] restricted to the pinned route (null when the
+  /// pinned route was not reachable). [faster] is the route [best] chose when
+  /// it is not the pinned one and measured faster, for the warning; the
+  /// caller must never apply it.
+  static ({SipflixPreflightDecision? decision, SipflixRouteDef? faster})
+  respectPin({
+    required SipflixPreflightDecision best,
+    required List<({SipflixRouteDef route, SipflixRouteMeasurement m})> results,
+    required String pinnedRouteId,
+    required double requiredMbps,
+    required List<int> tiers,
+  }) {
+    final own = results.where((r) => r.route.id == pinnedRouteId).toList();
+    final faster =
+        best.route.id != pinnedRouteId &&
+            (own.isEmpty || best.sustainedMbps > own.first.m.sustainedMbps)
+        ? best.route
+        : null;
+    if (own.isEmpty) return (decision: null, faster: faster);
+    return (
+      decision: decide(results: own, requiredMbps: requiredMbps, tiers: tiers),
+      faster: faster,
+    );
   }
 
   /// Pure decision: DirectPlay on the fastest route that sustains the
@@ -460,6 +523,37 @@ class SipflixPreflightProgress extends ChangeNotifier {
           ? 'Route chosen: ${d.route.label} — full quality'
           : 'Route chosen: ${d.route.label} — capped at ${d.capMbps} Mbps',
     );
+    notifyListeners();
+  }
+
+  /// Verdict for a manually pinned route: never a switch, maybe a warning.
+  void markPinned({
+    required String pinnedLabel,
+    required SipflixPreflightDecision? decision,
+    required SipflixRouteDef? faster,
+    required double fasterMbps,
+  }) {
+    this.decision = decision;
+    activeStep = null;
+    if (decision == null) {
+      log.add(
+        '$pinnedLabel (chosen by hand) is not reachable — playing anyway',
+      );
+    } else {
+      log.add(
+        decision.direct
+            ? 'Staying on $pinnedLabel (chosen by hand) — full quality'
+            : 'Staying on $pinnedLabel (chosen by hand) — capped at '
+                  '${decision.capMbps} Mbps',
+      );
+    }
+    if (faster != null) {
+      log.add(
+        'Warning: ${faster.label} measured faster '
+        '(${fasterMbps.toStringAsFixed(1)} Mbps). Choose Automatic in '
+        'Connection to let the app switch.',
+      );
+    }
     notifyListeners();
   }
 

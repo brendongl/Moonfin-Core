@@ -12,6 +12,7 @@ import '../repositories/offline_repository.dart';
 import 'auto_download_planner.dart';
 import 'remove_watched_planner.dart';
 import 'sync_service.dart';
+import '../../sipflix/sipflix_lifecycle.dart';
 
 /// The signed-in server: its client and the app's id for it.
 typedef SignedInServer = ({MediaServerClient client, String serverId});
@@ -76,7 +77,7 @@ class RemoveWatchedService {
   /// one. It only reads the downloads database. The service is resolved, and
   /// this called, by the first reconnect sync after sign-in.
   void start() {
-    _hourly ??= Timer.periodic(
+    _hourly ??= SipflixLifecycle.periodic(
       const Duration(hours: 1),
       (_) => unawaited(runForSignedInServer()),
     );

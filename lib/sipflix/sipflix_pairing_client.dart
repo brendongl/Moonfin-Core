@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'sipflix_lifecycle.dart';
 
 /// Short-lived relay pairing. Only the TV capability can consume credentials
 /// and acknowledge a completed sign-in; the phone sees status only.
@@ -71,7 +72,7 @@ class SipflixPairingClient {
     _expires = DateTime.now().add(
       Duration(seconds: (result['expiresIn'] as num).toInt().clamp(1, 300)),
     );
-    _timer = Timer.periodic(
+    _timer = SipflixLifecycle.periodic(
       const Duration(seconds: 2),
       (_) => unawaited(_poll()),
     );

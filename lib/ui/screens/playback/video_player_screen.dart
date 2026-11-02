@@ -96,6 +96,7 @@ import '../../../auth/repositories/server_repository.dart';
 import '../../../sipflix/sipflix_auto_bitrate_service.dart';
 import '../../../sipflix/sipflix_bitrate_watchdog.dart';
 import '../../../sipflix/sipflix_connection_manager.dart';
+import '../../../sipflix/sipflix_route_chooser.dart';
 import '../../../sipflix/sipflix_preflight.dart';
 import '../../../sipflix/sipflix_servers.dart';
 import '../../../sipflix/sipflix_playback_report.dart';
@@ -110,6 +111,7 @@ import 'episode_browser_panel.dart';
 import 'osd_buttons.dart';
 import 'buffering_overlay_tracker.dart';
 import 'trickplay_housing_inset.dart';
+import '../../../sipflix/sipflix_lifecycle.dart';
 
 class _SubtitleLoadingSpinner extends StatefulWidget {
   const _SubtitleLoadingSpinner();
@@ -956,7 +958,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
   /// stalls again the watchdog simply steps it down once more.
   void _sipflixScheduleAutoRecovery() {
     _sipflixRecoveryTimer?.cancel();
-    _sipflixRecoveryTimer = Timer.periodic(_sipflixRecoveryAfter, (_) {
+    _sipflixRecoveryTimer = SipflixLifecycle.periodic(_sipflixRecoveryAfter, (_) {
       if (!mounted) return;
       unawaited(_sipflixRelaxAutoCeiling());
     });
@@ -3148,7 +3150,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
 
   void _startEndsAtTicker() {
     _endsAtTicker?.cancel();
-    _endsAtTicker = Timer.periodic(const Duration(seconds: 1), (_) {
+    _endsAtTicker = SipflixLifecycle.periodic(const Duration(seconds: 1), (_) {
       if (!mounted ||
           !_controlsVisible ||
           _isOsdLocked ||
@@ -7916,32 +7918,34 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     final server = _sipflixServer;
     if (server == null) return;
 
-    final routes = SipflixServers.routesFor(server);
-    final current = SipflixConnectionManager.currentRoute(server);
-    final currentIdx = routes.indexWhere((r) => r.id == current.id);
-
-    final options = [
-      for (final r in routes)
-        TrackOption(
-          label: r.label,
-          subtitle: r.id == current.id ? l10n.sipflixRouteInUse : null,
-          // The route already carrying this stream is shown, ticked and greyed:
-          // picking it would tear the stream down and rebuild it identically.
-          enabled: r.id != current.id,
-        ),
-    ];
-
+    // Sipflix F2: "Automatic (fastest)" first, then each route. Picking a
+    // route pins it (no automatic switch until Automatic is chosen again).
     unawaited(() async {
-      final result = await TrackSelectorDialog.show(
+      final choice = await showSipflixRouteChooser(
         context,
+        server,
         title: l10n.sipflixServerRoute,
-        options: options,
-        selectedIndex: currentIdx >= 0 ? currentIdx : null,
       );
       _suppressBackNavigation(duration: const Duration(milliseconds: 500));
-      if (result == null || !mounted) return;
-      final picked = routes[result];
-      if (picked.id == current.id) return;
+      if (choice == null || !mounted) return;
+      if (choice.isAutomatic) {
+        await applySipflixRouteChoice(server, choice);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Connection: Automatic (fastest route)'),
+          ),
+        );
+        setState(() {});
+        return;
+      }
+      final picked = choice.route!;
+      if (picked.id == SipflixConnectionManager.currentRoute(server).id) {
+        // Same route, now pinned: nothing to re-resolve.
+        await applySipflixRouteChoice(server, choice);
+        if (mounted) setState(() {});
+        return;
+      }
       await _switchServerRoute(server, picked);
     }());
     _showControls();

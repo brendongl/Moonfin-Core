@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart'
 import 'package:server_core/server_core.dart';
 
 import '../models/achievement_models.dart';
+import '../../sipflix/sipflix_lifecycle.dart';
 
 /// Bounds for these requests, so a server that swallows connection attempts
 /// can't hold the settings panel open on a spinner.
@@ -700,7 +701,7 @@ class AchievementsService extends ChangeNotifier {
     if (client == null || !_anythingToPoll) return;
     _pollTimer?.cancel();
     unawaited(_poll(client));
-    _pollTimer = Timer.periodic(pollInterval, (_) => _poll(client));
+    _pollTimer = SipflixLifecycle.periodic(pollInterval, (_) => _poll(client));
   }
 
   Future<void> _poll(MediaServerClient client) =>

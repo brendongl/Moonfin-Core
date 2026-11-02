@@ -12,6 +12,7 @@ import '../widgets/playback/loading_animation_widget.dart';
 import 'bouncing_box.dart';
 import 'screensaver_content_service.dart';
 import 'screensaver_gradient_backdrops.dart';
+import '../../sipflix/sipflix_lifecycle.dart';
 
 class ScreensaverView extends StatefulWidget {
   const ScreensaverView({super.key});
@@ -62,7 +63,7 @@ class _ScreensaverViewState extends State<ScreensaverView> {
       _index = 0;
     });
     _precacheNext();
-    _slideTimer = Timer.periodic(_slideDuration, (_) => _advance());
+    _slideTimer = SipflixLifecycle.periodic(_slideDuration, (_) => _advance());
   }
 
   Future<void> _advance() async {
@@ -386,7 +387,7 @@ class _ScreensaverClockState extends State<ScreensaverClock> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+    _timer = SipflixLifecycle.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
   }

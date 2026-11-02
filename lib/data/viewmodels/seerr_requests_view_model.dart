@@ -7,6 +7,7 @@ import '../repositories/seerr_repository.dart';
 import '../services/seerr/seerr_api_models.dart';
 import '../services/seerr/seerr_download_progress.dart';
 import '../services/seerr/seerr_models.dart';
+import '../../sipflix/sipflix_lifecycle.dart';
 
 enum SeerrRequestFilter { all, pending, approved, processing, available, failed }
 
@@ -111,7 +112,7 @@ class SeerrRequestsViewModel extends ChangeNotifier {
   /// progress bars advance without the user pulling to refresh.
   void _syncDownloadPolling() {
     if (_hasActiveDownloads) {
-      _downloadPollTimer ??= Timer.periodic(
+      _downloadPollTimer ??= SipflixLifecycle.periodic(
         const Duration(seconds: 15),
         (_) => _pollDownloads(),
       );

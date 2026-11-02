@@ -12,6 +12,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../util/error_message.dart';
 import '../../../../util/platform_detection.dart';
 import '../widgets/admin_form_styles.dart';
+import '../../../../sipflix/sipflix_lifecycle.dart';
 
 class AdminLogViewerScreen extends StatefulWidget {
   final String fileName;
@@ -64,7 +65,7 @@ class _AdminLogViewerScreenState extends State<AdminLogViewerScreen> {
       return;
     }
     setState(() {
-      _watchTimer = Timer.periodic(const Duration(seconds: 2), (_) => _refetch());
+      _watchTimer = SipflixLifecycle.periodic(const Duration(seconds: 2), (_) => _refetch());
     });
     _scrollToBottom();
   }

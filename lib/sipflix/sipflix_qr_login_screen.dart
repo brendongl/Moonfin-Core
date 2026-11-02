@@ -14,6 +14,7 @@ import 'sipflix_login_server.dart';
 import 'sipflix_pairing_client.dart';
 import 'sipflix_servers.dart';
 import 'sipflix_sign_in.dart';
+import 'sipflix_lifecycle.dart';
 
 /// Sipflix: sign in by scanning a QR with your phone and typing credentials
 /// there, instead of on the TV remote. The box hosts a small login web page;
@@ -53,11 +54,33 @@ class _SipflixQrLoginScreenState extends State<SipflixQrLoginScreen> {
   @override
   void initState() {
     super.initState();
+    SipflixLifecycle.instance.foreground.addListener(_onLifecycle);
     _init();
+  }
+
+  /// Sipflix F6: the LAN sign-in helper on :8765 only listens while this
+  /// screen is in the foreground. It is closed when the app is backgrounded
+  /// and bound again on return (same port, so the QR code stays valid).
+  /// The relay poll pauses itself through [SipflixLifecycle.periodic].
+  Future<void> _onLifecycle() async {
+    final srv = _httpServer;
+    if (srv == null || !mounted) return;
+    if (!SipflixLifecycle.isForeground) {
+      await srv.stop();
+    } else if (!srv.isRunning) {
+      try {
+        await srv.start();
+      } catch (_) {
+        if (mounted) {
+          setState(() => _status = 'Could not restart the phone-login helper.');
+        }
+      }
+    }
   }
 
   @override
   void dispose() {
+    SipflixLifecycle.instance.foreground.removeListener(_onLifecycle);
     // A successful sign-in navigates away while the phone's request is still
     // waiting for its answer; give that answer time to go out first.
     _pairing?.closeAfterCurrent();

@@ -54,6 +54,7 @@ import '../../util/focus/dpad_keys.dart';
 import '../../util/focus/input_mode_tracker.dart';
 import '../navigation/app_router.dart';
 import 'adaptive/sf_symbol.dart';
+import '../../sipflix/sipflix_lifecycle.dart';
 
 const _kToolbarHeightTV = 95.0;
 const _kToolbarHeightDesktop = 80.0;
@@ -177,9 +178,10 @@ class _TopToolbarState extends State<TopToolbar> with RouteAware {
     _avatarFocus.addListener(_onAvatarFocusChanged);
     FocusManager.instance.addListener(_trackPreviousFocus);
     _updateClock();
-    _clockTimer = Timer.periodic(
+    _clockTimer = SipflixLifecycle.periodic(
       const Duration(seconds: 30),
       (_) => _updateClock(),
+      fireOnResume: true,
     );
     _loadUserImage();
     _userSub = _userRepo.currentUserStream.listen((_) => _loadUserImage());

@@ -11,6 +11,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../util/system_ui.dart';
 import '../../widgets/adaptive/sf_symbol.dart';
 import '../../widgets/offline_aware_image.dart';
+import '../../../sipflix/sipflix_lifecycle.dart';
 
 class PhotoPlayerScreen extends StatefulWidget {
   final String itemId;
@@ -126,7 +127,7 @@ class _PhotoPlayerScreenState extends State<PhotoPlayerScreen>
   void _toggleSlideshow() {
     setState(() => _isPlaying = !_isPlaying);
     if (_isPlaying) {
-      _slideshowTimer = Timer.periodic(_slideshowInterval, (_) => _next());
+      _slideshowTimer = SipflixLifecycle.periodic(_slideshowInterval, (_) => _next());
     } else {
       _slideshowTimer?.cancel();
     }

@@ -57,6 +57,7 @@ import 'mediabar/media_bar_title.dart';
 import 'rating_display.dart';
 import 'web_local_trailer.dart';
 import 'web_youtube_trailer.dart';
+import '../../sipflix/sipflix_lifecycle.dart';
 
 final Logger _trailerLog = Logger();
 
@@ -776,7 +777,7 @@ class _MediaBarState extends State<MediaBar>
     if (_isTrailerPlaying) return;
     if (!_isHomeRouteActive) return;
     final intervalMs = widget.prefs.get(UserPreferences.mediaBarIntervalMs);
-    _autoAdvanceTimer = Timer.periodic(Duration(milliseconds: intervalMs), (_) {
+    _autoAdvanceTimer = SipflixLifecycle.periodic(Duration(milliseconds: intervalMs), (_) {
       if (_isPaused ||
           _isTrailerPlaying ||
           !mounted ||

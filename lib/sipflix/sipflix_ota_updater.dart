@@ -10,8 +10,11 @@ import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
 
 import 'sipflix_log.dart';
+
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
+
+import 'sipflix_lifecycle.dart';
 
 /// Sipflix OTA: checks the fleet manifest on the VN VPS and walks the customer
 /// through download -> verify -> install. Replaces the upstream GitHub updater,
@@ -26,8 +29,8 @@ import 'package:path_provider/path_provider.dart';
 /// published build MUST bump that number or the fleet never sees it.
 class SipflixOtaUpdater {
   SipflixOtaUpdater({Dio? dio, Logger? logger})
-      : _dio = dio ?? Dio(),
-        _logger = logger ?? sipflixLogger();
+    : _dio = dio ?? Dio(),
+      _logger = logger ?? sipflixLogger();
 
   static const String manifestUrl =
       'http://103.98.148.133/moonfin/manifest.json';
@@ -77,8 +80,10 @@ class SipflixOtaUpdater {
       final info = await PackageInfo.fromPlatform();
       final installed = int.tryParse(info.buildNumber) ?? 0;
       if (update.versionCode <= installed) return null;
-      _logger.i('Sipflix OTA: ${update.versionName} '
-          '(${update.versionCode}) available over $installed');
+      _logger.i(
+        'Sipflix OTA: ${update.versionName} '
+        '(${update.versionCode}) available over $installed',
+      );
       return update;
     } catch (e) {
       _logger.d('Sipflix OTA check failed: $e');
@@ -102,7 +107,9 @@ class SipflixOtaUpdater {
     try {
       await _channel.invokeMethod<void>('requestInstallPermission');
     } catch (e) {
-      _logger.w('Sipflix OTA: could not open the install-permission screen: $e');
+      _logger.w(
+        'Sipflix OTA: could not open the install-permission screen: $e',
+      );
     }
   }
 
@@ -140,7 +147,8 @@ class SipflixOtaUpdater {
       if (!await otaDir.exists()) await otaDir.create(recursive: true);
       final file = File('${otaDir.path}/moonfin-update.apk');
 
-      final alreadyHave = _verifiedVersionCode == update.versionCode &&
+      final alreadyHave =
+          _verifiedVersionCode == update.versionCode &&
           _verifiedPath == file.path &&
           await file.exists() &&
           await file.length() == update.size;
@@ -166,7 +174,8 @@ class SipflixOtaUpdater {
               receiveTimeout: const Duration(minutes: 10),
             ),
           );
-          final declared = int.tryParse(
+          final declared =
+              int.tryParse(
                 response.headers.value(Headers.contentLengthHeader) ?? '',
               ) ??
               update.size;
@@ -204,8 +213,9 @@ class SipflixOtaUpdater {
       if (cancelToken?.isCancelled ?? false) return null;
 
       onPhase?.call(SipflixOtaPhase.installing);
-      final outcome =
-          await _channel.invokeMethod<String>('installApk', {'path': file.path});
+      final outcome = await _channel.invokeMethod<String>('installApk', {
+        'path': file.path,
+      });
       if (outcome == 'needs-permission') {
         // Raced with a revoke; the file is kept so the retry is instant.
         onPhase?.call(SipflixOtaPhase.needsPermission);
@@ -318,14 +328,14 @@ class _SipflixOtaDialogState extends State<_SipflixOtaDialog>
   }
 
   String get _statusLine => switch (_phase) {
-        SipflixOtaPhase.downloading =>
-          'Downloading… ${((_progress ?? 0) * 100).round()}%',
-        SipflixOtaPhase.installing => 'Starting the installer…',
-        SipflixOtaPhase.needsPermission =>
-          'Allow updates from Moonfin on the screen that opened, then come '
-              'back — the update carries on by itself.',
-        null => '',
-      };
+    SipflixOtaPhase.downloading =>
+      'Downloading… ${((_progress ?? 0) * 100).round()}%',
+    SipflixOtaPhase.installing => 'Starting the installer…',
+    SipflixOtaPhase.needsPermission =>
+      'Allow updates from Moonfin on the screen that opened, then come '
+          'back — the update carries on by itself.',
+    null => '',
+  };
 
   Future<void> _start() async {
     // TV remotes double-activate buttons (key action + tap semantics); the
@@ -444,7 +454,10 @@ class _SipflixOtaGateState extends State<SipflixOtaGate> {
   void initState() {
     super.initState();
     // Late enough that login/home bring-up wins the race for the first frames.
-    _timer = Timer(const Duration(seconds: 20), _run);
+    // Sipflix F6: the countdown only runs in the foreground, so a box that is
+    // sent to another app right after launch never checks or downloads OTA
+    // in the background; it checks 20 s after it comes back instead.
+    _timer = SipflixLifecycle.foregroundOnce(const Duration(seconds: 20), _run);
   }
 
   @override

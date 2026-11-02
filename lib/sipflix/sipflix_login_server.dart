@@ -33,6 +33,8 @@ class SipflixLoginServer {
   Future<void> start({int bindPort = port}) async {
     if (_server != null) return;
     _server = await HttpServer.bind(InternetAddress.anyIPv4, bindPort);
+    // A restart after a background pause accepts sign-ins again.
+    _accepting = true;
     _server!.listen(_handle, onError: (_) {});
   }
 

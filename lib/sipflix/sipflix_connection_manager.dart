@@ -5,6 +5,7 @@ import '../auth/models/server.dart';
 import '../auth/repositories/server_repository.dart';
 import '../data/services/media_server_client_factory.dart';
 import '../util/server_url.dart';
+import 'sipflix_route_pin.dart';
 import 'sipflix_servers.dart';
 
 /// Sipflix: switches a server between its connection routes (AlphaV2's
@@ -55,16 +56,36 @@ class SipflixConnectionManager {
   /// the signed-in session is still holding, and the replacement is built
   /// without the access token, so the retarget-in-place above is both gentler
   /// and more complete.
+  ///
+  /// This is the MANUAL path (login/server/settings buttons, player OSD), so
+  /// it also pins the route: automatic measurement and adaptive preflight
+  /// leave a pinned server alone until [useAutomatic] clears the pin.
   static Future<void> applyRoute(
     Server server,
     SipflixRouteDef route,
     ServerRepository serverRepo,
-    MediaServerClientFactory clientFactory,
-  ) async {
+    MediaServerClientFactory clientFactory, {
+    bool pin = true,
+  }) async {
+    if (pin) await SipflixRoutePin.pin(pinKey(server), route.id);
     await serverRepo.updateServer(server.copyWith(address: route.url));
 
     _retargetClients(server, route, clientFactory);
   }
+
+  /// The key a server's manual pin is stored under (its hardcoded record id).
+  static String pinKey(Server server) =>
+      SipflixServers.defForServer(server)?.recordId ?? server.id;
+
+  /// True when [server]'s route was picked by hand and is not on Automatic.
+  static bool isPinned(Server server) =>
+      SipflixRoutePin.isPinned(pinKey(server));
+
+  /// "Automatic (fastest)": clears the manual pin so the route selector may
+  /// measure and move the server again. The caller decides whether to kick a
+  /// measurement straight away (the selector skips while playback is busy).
+  static Future<void> useAutomatic(Server server) =>
+      SipflixRoutePin.clear(pinKey(server));
 
   /// Automatic selection rechecks ownership immediately before synchronously
   /// retargeting. No await separates that check from the live-client update,

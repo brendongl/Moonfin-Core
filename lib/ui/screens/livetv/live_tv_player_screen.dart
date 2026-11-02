@@ -44,6 +44,7 @@ import '../../widgets/live_tv/live_tv_recording_icon.dart';
 import 'channel_tune_observer.dart';
 import 'live_tv_guide_screen.dart';
 import '../../screensaver/screensaver_controller.dart';
+import '../../../sipflix/sipflix_lifecycle.dart';
 
 const _kGuideResizeDuration = Duration(milliseconds: 250);
 
@@ -1144,7 +1145,7 @@ class _LiveTvPlayerScreenState extends State<LiveTvPlayerScreen>
   // The record button only shows while the overlay is up, which refreshes
   // the timers when it opens, so a hidden overlay skips them.
   void _startProgramRefresh() {
-    _programRefreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+    _programRefreshTimer = SipflixLifecycle.periodic(const Duration(minutes: 1), (_) {
       if (!_recordingActionInProgress) {
         unawaited(_fetchCurrentProgram(withRecording: _infoVisible));
       }

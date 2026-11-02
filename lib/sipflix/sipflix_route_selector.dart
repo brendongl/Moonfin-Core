@@ -11,6 +11,7 @@ import '../data/services/media_server_client_factory.dart';
 import '../preference/user_preferences.dart';
 import 'sipflix_bandwidth_probe.dart';
 import 'sipflix_connection_manager.dart';
+import 'sipflix_route_pin.dart';
 import 'sipflix_servers.dart';
 
 /// An immutable identity snapshot. The token is private app state, never logged.
@@ -62,8 +63,10 @@ class SipflixRouteSelector {
     )
     apply,
     DateTime Function()? now,
+    bool Function(String serverRef)? isPinned,
     this.routeTimeout = const Duration(seconds: 10),
   }) : _currentSession = currentSession,
+       _isPinned = isPinned ?? SipflixRoutePin.isPinned,
        _playbackBusy = playbackBusy,
        _probe = probe,
        _apply = apply,
@@ -82,6 +85,9 @@ class SipflixRouteSelector {
   )
   _apply;
   final DateTime Function() _now;
+
+  /// A manually pinned server is never measured or moved automatically.
+  final bool Function(String serverRef) _isPinned;
   final Map<String, ({DateTime at, bool success, String address})> _checks = {};
   final Map<String, ({DateTime at, String address, double mbps})> _health = {};
   Completer<void>? _idle;
@@ -105,6 +111,9 @@ class SipflixRouteSelector {
   }
 
   bool needsPreflight(String serverRef, String address, double requiredMbps) {
+    // The viewer chose this route by hand: adaptive preflight must not
+    // second-guess it on every play. Explicit checks still run (and warn).
+    if (_isPinned(serverRef)) return false;
     final health = _health[_healthKey(serverRef)];
     if (health == null || health.address != address) return true;
     final age = _now().difference(health.at);
@@ -134,6 +143,9 @@ class SipflixRouteSelector {
     final session = _currentSession();
     // DUMB/Silo has one Jellyfin route: never send it the Emby speed endpoint.
     if (session == null || session.routes.length < 2) return null;
+    // Manual pin wins over every automatic trigger, including the forced
+    // refresh after sign-in.
+    if (_isPinned(session.serverId)) return null;
     final key = '${session.serverId}/${session.userId}';
     final last = _checks[key];
     if (!force && last != null && last.address == session.address) {
@@ -149,6 +161,8 @@ class SipflixRouteSelector {
       final current = _currentSession();
       return generation == _generation &&
           !_playbackBusy() &&
+          // A manual pick made while probes run cancels the automatic apply.
+          !_isPinned(session.serverId) &&
           session.sameSession(current) &&
           current!.address == session.address;
     }

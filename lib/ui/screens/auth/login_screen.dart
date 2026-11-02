@@ -39,6 +39,7 @@ import '../../widgets/client_certificate_dialog.dart';
 import '../../widgets/login_scaffold.dart';
 import '../../widgets/pin_entry_dialog.dart';
 import '../../widgets/sign_in_qr_code.dart';
+import '../../../sipflix/sipflix_lifecycle.dart';
 
 final _kAccent = AppColorScheme.accent;
 
@@ -408,7 +409,7 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
 
-      _quickConnectTimer = Timer.periodic(
+      _quickConnectTimer = SipflixLifecycle.periodic(
         const Duration(seconds: 5),
         (_) => _pollQuickConnect(),
       );

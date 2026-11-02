@@ -52,6 +52,7 @@ import '../navigation/app_router.dart';
 import 'offline_aware_image.dart';
 import 'paced_network_image.dart';
 import 'adaptive/sf_symbol.dart';
+import '../../sipflix/sipflix_lifecycle.dart';
 
 const _kExpandedWidthDesktop = 240.0;
 const _kExpandedWidthMobile = 260.0;
@@ -166,9 +167,10 @@ class _LeftSidebarState extends State<LeftSidebar> with RouteAware {
     NavigationLayout.focusNavbarAvatarNotifier.value = _focusAvatarCallback;
     NavigationLayout.chromeFocusRoots.add(_sidebarFocus);
     _updateClock();
-    _clockTimer = Timer.periodic(
+    _clockTimer = SipflixLifecycle.periodic(
       const Duration(seconds: 30),
       (_) => _updateClock(),
+      fireOnResume: true,
     );
     _loadUserImage();
     _userSub = _userRepo.currentUserStream.listen((_) => _loadUserImage());

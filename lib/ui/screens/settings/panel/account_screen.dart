@@ -370,14 +370,9 @@ class _SipflixServerSectionState extends State<_SipflixServerSection> {
     super.dispose();
   }
 
-  Future<void> _cycleRoute() async {
-    final getIt = GetIt.instance;
-    final serverRepo = getIt<ServerRepository>();
-    await SipflixConnectionManager.toggle(
-      _server,
-      serverRepo,
-      getIt<MediaServerClientFactory>(),
-    );
+  Future<void> _chooseRoute() async {
+    final serverRepo = GetIt.instance<ServerRepository>();
+    await runSipflixRouteChooser(context, _server);
     if (!mounted) return;
     setState(() => _server = serverRepo.getServer(_server.id) ?? _server);
   }
@@ -386,8 +381,6 @@ class _SipflixServerSectionState extends State<_SipflixServerSection> {
   Widget build(BuildContext context) {
     final def = SipflixServers.defForServer(_server);
     final routes = SipflixServers.routesFor(_server);
-    final current = SipflixConnectionManager.currentRoute(_server);
-    final next = SipflixConnectionManager.nextRoute(_server, current);
     return adaptiveListSection(
       children: [
         _TvSettingsListTile(
@@ -399,9 +392,9 @@ class _SipflixServerSectionState extends State<_SipflixServerSection> {
         if (routes.length > 1)
           _TvSettingsListTile(
             leading: const Icon(Icons.alt_route),
-            title: Text('Connection: ${current.label}'),
-            subtitle: Text('Select to switch to ${next.label}'),
-            onTap: _cycleRoute,
+            title: Text(sipflixConnectionTitle(_server)),
+            subtitle: const Text('Choose a route, or Automatic (fastest)'),
+            onTap: _chooseRoute,
           ),
         if (SipflixSettingsMode.advanced)
           _TvSettingsListTile(
@@ -415,4 +408,23 @@ class _SipflixServerSectionState extends State<_SipflixServerSection> {
       ],
     );
   }
+}
+
+/// Sipflix F2: "Connection: CDN 1 (automatic)" / "Connection: Direct (chosen
+/// by hand)" for the Settings tiles.
+String sipflixConnectionTitle(Server server) {
+  final current = SipflixConnectionManager.currentRoute(server);
+  final mode = SipflixConnectionManager.isPinned(server)
+      ? 'chosen by hand'
+      : 'automatic';
+  return 'Connection: ${current.label} ($mode)';
+}
+
+/// Opens the Connection chooser for [server] and applies the pick. Used by
+/// Settings > Account and the top-level Connection entry. A route switch here
+/// retargets the live client; nothing is playing while Settings is open on TV.
+Future<void> runSipflixRouteChooser(BuildContext context, Server server) async {
+  final choice = await showSipflixRouteChooser(context, server);
+  if (choice == null) return;
+  await applySipflixRouteChoice(server, choice);
 }
