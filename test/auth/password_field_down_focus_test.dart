@@ -47,7 +47,7 @@ void main() {
                 child: CustomTVTextField(
                   key: fieldKey,
                   controller: controller,
-                  preferSystemIme: true,
+                  keyboardStyle: KeyboardStyle.native,
                   textFieldType: TextFieldType.password,
                   popParentOnKeyboardClose: false,
                 ),

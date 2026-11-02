@@ -1,9 +1,9 @@
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 
+import '../../../auth/repositories/session_repository.dart';
 import '../../../data/services/connectivity_service.dart';
 import '../../../data/services/media_server_client_factory.dart';
-import '../../../auth/repositories/session_repository.dart';
 import '../../../data/services/plugin_sync_service.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
@@ -47,30 +47,6 @@ class SetupWizardGate {
   /// exercise upstream's gate logic switch this off.
   static bool sipflixSuppressAutoRun = true;
 
-  /// The client of the session that is actually signed in.
-  ///
-  /// The factory's last client is not it: Sipflix keeps saved accounts on the
-  /// other Sipflix servers, and Home's multi-server aggregation creates their
-  /// clients after sign-in, which made the router ask about a server and user
-  /// nobody had marked as set up.
-  static MediaServerClient? activeSessionClient() {
-    final getIt = GetIt.instance;
-    if (!getIt.isRegistered<MediaServerClientFactory>()) return null;
-    final factory = getIt<MediaServerClientFactory>();
-    final serverId = getIt.isRegistered<SessionRepository>()
-        ? getIt<SessionRepository>().activeServerId
-        : null;
-    if (serverId != null) {
-      final client = factory.getClientIfExists(serverId);
-      if (client != null) return client;
-    }
-    try {
-      return factory.getActiveClient();
-    } catch (_) {
-      return null;
-    }
-  }
-
   /// Set when a run is abandoned before it can finish, because the server was
   /// out of reach or its settings never arrived. Without it the router would
   /// send the user straight back in on the next navigation and strand them.
@@ -80,6 +56,24 @@ class SetupWizardGate {
   /// Set while an explicit re-run from settings is in flight, so the router
   /// leaves it alone even though the server is already marked as set up.
   bool _rerunning = false;
+
+  /// The signed-in session's client. The factory's own active client is just
+  /// the last one it created, which with several servers can be one nobody is
+  /// signed in to, whose settings never arrive.
+  static MediaServerClient? activeClient() {
+    if (!GetIt.instance.isRegistered<MediaServerClientFactory>()) return null;
+    final factory = GetIt.instance<MediaServerClientFactory>();
+    final serverId = GetIt.instance.isRegistered<SessionRepository>()
+        ? GetIt.instance<SessionRepository>().activeServerId
+        : null;
+    final client = serverId == null ? null : factory.clients[serverId];
+    if (client != null) return client;
+    try {
+      return factory.getActiveClient();
+    } on StateError {
+      return null;
+    }
+  }
 
   /// The id the client factory filed this client under, which is also the id
   /// the sync service keys its per-server state by.

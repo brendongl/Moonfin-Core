@@ -8,7 +8,6 @@ import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:moonfin_design/moonfin_design.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:server_core/server_core.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -39,6 +38,7 @@ import '../../widgets/allow_self_signed_dialog.dart';
 import '../../widgets/client_certificate_dialog.dart';
 import '../../widgets/login_scaffold.dart';
 import '../../widgets/pin_entry_dialog.dart';
+import '../../widgets/sign_in_qr_code.dart';
 
 final _kAccent = AppColorScheme.accent;
 
@@ -65,8 +65,8 @@ Future<bool> passesPinCheckAfterSignIn({
 }
 
 /// Whether the Quick Connect QR sits beside the code and the buttons, which
-/// takes a card with room to the side: a TV, or a tablet held in landscape. On
-/// a phone, or a tablet in portrait, it goes under the code.
+/// takes a card with room to the side: a TV, or a wide landscape window. In a
+/// small or portrait window it goes under the code.
 @visibleForTesting
 bool quickConnectQrBeside({required bool isTV, required Size screen}) =>
     isTV || (screen.shortestSide >= 600 && screen.width > screen.height);
@@ -795,17 +795,16 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     if (_server == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return SignInBackScope(
+        onBack: _navigateBack,
+        child: const Scaffold(body: Center(child: CircularProgressIndicator())),
+      );
     }
 
     final l10n = AppLocalizations.of(context);
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) return;
-        _navigateBack();
-      },
+    return SignInBackScope(
+      onBack: _navigateBack,
       child: LoginScaffold(
         maxWidth: _quickConnectQrBeside ? 900 : 600,
         header: Padding(
@@ -945,12 +944,18 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  /// Where a phone that is already signed in can approve the code. Null when
-  /// the server's web client can't open it with the code filled in.
+  /// Where a phone that is already signed in can approve the code. Null on a
+  /// phone or tablet, since that's the device that would scan it, or when the
+  /// server's web client can't open it with the code filled in.
   String? get _quickConnectApprovalUrl {
     final server = _server;
     final code = _quickConnectCode;
-    if (server == null || code == null || !_quickConnectWebLink) return null;
+    if (PlatformDetection.isMobile ||
+        server == null ||
+        code == null ||
+        !_quickConnectWebLink) {
+      return null;
+    }
     return quickConnectApprovalUrl(server.address, code);
   }
 
@@ -968,26 +973,9 @@ class _LoginScreenState extends State<LoginScreen> {
     // QR is also a button, since the device showing it can approve the code
     // itself in its own browser.
     final tappable = !PlatformDetection.isTV;
-    final qr = Container(
-      decoration: BoxDecoration(
-        color: AppColorScheme.onSurface,
-        borderRadius: AppRadius.circular(12),
-      ),
-      padding: const EdgeInsets.all(10),
-      child: QrImageView(
-        data: approvalUrl,
-        version: QrVersions.auto,
-        size: _quickConnectQrBeside ? 200 : 140,
-        backgroundColor: AppColorScheme.onSurface,
-        eyeStyle: QrEyeStyle(
-          eyeShape: QrEyeShape.square,
-          color: AppColorScheme.background,
-        ),
-        dataModuleStyle: QrDataModuleStyle(
-          dataModuleShape: QrDataModuleShape.square,
-          color: AppColorScheme.background,
-        ),
-      ),
+    final qr = SignInQrCode(
+      data: approvalUrl,
+      size: _quickConnectQrBeside ? 200 : 140,
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -1229,8 +1217,8 @@ class _LoginScreenState extends State<LoginScreen> {
                   ? InputPurpose.password
                   : InputPurpose.username,
               recentSuggestions: recentSuggestions,
-              preferSystemIme: _userPreferences.get(
-                UserPreferences.preferSystemImeKeyboard,
+              keyboardStyle: _userPreferences.get(
+                UserPreferences.keyboardStyle,
               ),
               hint: label,
               filled: true,

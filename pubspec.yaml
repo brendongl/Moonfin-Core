@@ -1,19 +1,19 @@
 name: moonfin
 description: "Moonfin - Jellyfin & Emby media client for mobile, tablet, and desktop"
 publish_to: 'none'
-version: 2.7.0+30000154
+version: 3.0.0+30000156
 
 moonfin:
-  android_tv_version: 2.7.0
-  android_tv_build_number: 2000021
+  android_tv_version: 3.0.0
+  android_tv_build_number: 2000023
   beta: false
   beta_number: 1
   # Sipflix fork release identity. Bump sipflix_tv_build_number for EVERY
   # published OTA build — the updater compares versionCode, so a repeat
   # number means boxes never see the update. Kept well above upstream's
   # numbering so a merge can't overtake a build already on the fleet.
-  sipflix_tv_version: 1.2.4
-  sipflix_tv_build_number: 2400055
+  sipflix_tv_version: 1.3.0
+  sipflix_tv_build_number: 2400056
 
 environment:
   sdk: ">=3.13.0 <4.0.0"
@@ -136,12 +136,16 @@ dependencies:
     path: packages/server_jellyfin
   server_emby:
     path: packages/server_emby
+  server_plex:
+    path: packages/server_plex
   playback_core:
     path: packages/playback_core
   playback_jellyfin:
     path: packages/playback_jellyfin
   playback_emby:
     path: packages/playback_emby
+  playback_plex:
+    path: packages/playback_plex
   moonfin_design:
     path: packages/design
   jellyfin_preference:
@@ -292,6 +296,7 @@ flutter:
     - assets/images/
     - assets/icons/
     - assets/icons/ratings/
+    - assets/icons/social/
     - assets/fonts/
     - assets/subtitle_fonts/
     - assets/licenses/cores/

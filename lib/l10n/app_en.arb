@@ -32,6 +32,18 @@
   "@animeMarkerSubbedAndDubbed": {
     "description": "Badge on anime that carries both the original Japanese audio and a dub, so it can be watched either way"
   },
+  "animeMarkerSubbedShort": "Sub",
+  "@animeMarkerSubbedShort": {
+    "description": "Short form of the Subbed badge"
+  },
+  "animeMarkerDubbedShort": "Dub",
+  "@animeMarkerDubbedShort": {
+    "description": "Short form of the Dubbed badge"
+  },
+  "animeMarkerSubbedAndDubbedShort": "Sub/Dub",
+  "@animeMarkerSubbedAndDubbedShort": {
+    "description": "Short form of the Subbed/Dubbed badge"
+  },
   "animeMarkerPending": "Pending",
   "@animeMarkerPending": {
     "description": "Badge on an anime episode whose filler information the server has matched but not downloaded yet"
@@ -661,13 +673,41 @@
   "@customThemeSubtitle": {
     "description": "Description under custom themes section"
   },
-  "keyboardPreferSystemIme": "Prefer System Keyboard",
-  "@keyboardPreferSystemIme": {
-    "description": "Settings label for preferring the native system keyboard instead of the custom TV keyboard"
+  "keyboardStyle": "Keyboard Style",
+  "@keyboardStyle": {
+    "description": "Label for the setting that picks how the on-screen keyboard looks, or whether the TV's own keyboard is used"
   },
-  "keyboardPreferSystemImeDescription": "Use your device input method by default for text entry",
-  "@keyboardPreferSystemImeDescription": {
-    "description": "Settings subtitle for the system keyboard preference"
+  "keyboardStyleDescription": "Native uses your TV's own keyboard. Classic is the original Moonfin keyboard. Glass is a frosted panel with larger keys. Docked fills the bottom of the screen and shows what you type above the keys.",
+  "@keyboardStyleDescription": {
+    "description": "Explanation under the keyboard style setting"
+  },
+  "keyboardStyleNative": "Native",
+  "@keyboardStyleNative": {
+    "description": "Keyboard style option: the TV or device's own system keyboard"
+  },
+  "keyboardStyleClassic": "Classic",
+  "@keyboardStyleClassic": {
+    "description": "Keyboard style option: the original in-app keyboard"
+  },
+  "keyboardStyleGlass": "Glass",
+  "@keyboardStyleGlass": {
+    "description": "Keyboard style option: a frosted glass panel with larger keys"
+  },
+  "keyboardStyleDocked": "Docked",
+  "@keyboardStyleDocked": {
+    "description": "Keyboard style option: a full-width keyboard docked to the bottom of the screen"
+  },
+  "keyboardSpace": "space",
+  "@keyboardSpace": {
+    "description": "Label on the on-screen keyboard's space bar, lowercase like a printed key"
+  },
+  "keyboardHoldForAccents": "hold for accents",
+  "@keyboardHoldForAccents": {
+    "description": "On-screen keyboard hint next to an OK button cap: holding OK on a letter shows its accented versions"
+  },
+  "keyboardClose": "close",
+  "@keyboardClose": {
+    "description": "On-screen keyboard hint next to a Back button cap, lowercase like the hold for accents hint: Back closes the keyboard"
   },
   "controller": "Controller",
   "@controller": {
@@ -748,6 +788,34 @@
   "embyConnectNetworkError": "Network error while contacting Emby Connect or the selected server",
   "@embyConnectNetworkError": {
     "description": "Generic network error during Emby Connect flow"
+  },
+  "signInWithPlex": "Sign in with Plex",
+  "@signInWithPlex": {
+    "description": "Plex sign-in option label and title of the Plex sign-in screen"
+  },
+  "plexLinkInstructions": "Go to plex.tv/link on any device and enter this code",
+  "@plexLinkInstructions": {
+    "description": "Instructions above the code on the Plex sign-in screen"
+  },
+  "plexOpenLink": "Open plex.tv/link",
+  "@plexOpenLink": {
+    "description": "Button that opens plex.tv/link in the browser with the code filled in"
+  },
+  "plexWaitingForApproval": "Waiting for you to approve the code...",
+  "@plexWaitingForApproval": {
+    "description": "Status shown while the app waits for the Plex code to be approved"
+  },
+  "plexSignInWithPassword": "Sign in with a password",
+  "@plexSignInWithPassword": {
+    "description": "Button on the Plex sign-in screen that swaps the code for an email or username and password form"
+  },
+  "plexVerificationCode": "Verification code",
+  "@plexVerificationCode": {
+    "description": "Field for the account's two-step verification code, shown once Plex asks for it"
+  },
+  "plexNoServers": "No Plex servers found on this account",
+  "@plexNoServers": {
+    "description": "Shown when the Plex account has no servers"
   },
   "loadingLinkedServers": "Loading linked servers...",
   "@loadingLinkedServers": {
@@ -1149,10 +1217,6 @@
   "@discoverySubjects": {
     "description": "Title for the book discovery subject picker panel"
   },
-  "pickDiscoverySubjects": "Pick which subject feeds to show in Discover.",
-  "@pickDiscoverySubjects": {
-    "description": "Instruction text in discovery subject picker"
-  },
   "apply": "Apply",
   "@apply": {
     "description": "Button label to apply selected options"
@@ -1168,27 +1232,6 @@
   "audiobookGenres": "Audiobook Genres",
   "@audiobookGenres": {
     "description": "Title for audiobook genre picker panel"
-  },
-  "pickAudiobookGenres": "Pick which genres to show in Audiobook Discover.",
-  "@pickAudiobookGenres": {
-    "description": "Instruction text in audiobook genre picker"
-  },
-  "discoverAudiobooks": "Discover Audiobooks",
-  "@discoverAudiobooks": {
-    "description": "Section title for audiobook discovery"
-  },
-  "librivoxDescription": "Popular public domain titles from LibriVox.",
-  "@librivoxDescription": {
-    "description": "Subtitle for audiobook discovery section"
-  },
-  "titlesCount": "{count} titles",
-  "@titlesCount": {
-    "description": "Label showing number of titles",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "scrollLeft": "Scroll left",
   "@scrollLeft": {
@@ -1369,10 +1412,6 @@
   "discover": "Discover",
   "@discover": {
     "description": "Section title for book discovery"
-  },
-  "trendingTitlesOpenLibrary": "Trending titles by subject from Open Library.",
-  "@trendingTitlesOpenLibrary": {
-    "description": "Subtitle for book discovery section"
   },
   "noBookmarkedItems": "No bookmarked items yet",
   "@noBookmarkedItems": {
@@ -2082,7 +2121,7 @@
   "@downloadSubtitlesLabel": {
     "description": "Label for the download subtitles option"
   },
-  "searchOpenSubtitlesPlugin": "Search using the OpenSubtitles plugin",
+  "searchOpenSubtitlesPlugin": "Search using OpenSubtitles",
   "@searchOpenSubtitlesPlugin": {
     "description": "Subtitle for the download subtitles option"
   },
@@ -3423,6 +3462,50 @@
   "@noUpcomingSeriesRecording": {
     "description": "A series recording rule exists but no future episode timer is available"
   },
+  "seriesRecordingSkipsShowing": "The series recording will skip this showing",
+  "@seriesRecordingSkipsShowing": {
+    "description": "A series recording rule exists, but this showing won't record, for example because it is a repeat or the episode is already in the library"
+  },
+  "seriesRecordingEpisodesQuestion": "Which episodes should be recorded?",
+  "@seriesRecordingEpisodesQuestion": {
+    "description": "Prompt in the dialog that chooses which episodes a series recording takes"
+  },
+  "seriesRecordingAllEpisodes": "All Episodes",
+  "@seriesRecordingAllEpisodes": {
+    "description": "Series recording choice that records every showing, repeats included"
+  },
+  "seriesRecordingAllEpisodesDescription": "Every showing, including repeats",
+  "@seriesRecordingAllEpisodesDescription": {
+    "description": "Explains the All Episodes series recording choice"
+  },
+  "seriesRecordingNotRecordedEpisodes": "Episodes Not Already Recorded",
+  "@seriesRecordingNotRecordedEpisodes": {
+    "description": "Series recording choice that skips episodes already in the library"
+  },
+  "seriesRecordingNotRecordedEpisodesDescription": "Skips episodes already in your library and records each episode once",
+  "@seriesRecordingNotRecordedEpisodesDescription": {
+    "description": "Explains the Episodes Not Already Recorded series recording choice"
+  },
+  "seriesRecordingNewEpisodesOnly": "New Episodes Only",
+  "@seriesRecordingNewEpisodesOnly": {
+    "description": "Series recording choice that records only first airings"
+  },
+  "seriesRecordingNewEpisodesOnlyDescription": "First airings only, no repeats",
+  "@seriesRecordingNewEpisodesOnlyDescription": {
+    "description": "Explains the New Episodes Only series recording choice"
+  },
+  "seriesRecordingSettings": "Series Settings",
+  "@seriesRecordingSettings": {
+    "description": "Action that changes which episodes an existing series recording takes"
+  },
+  "seriesRecordingUpdated": "Series recording updated",
+  "@seriesRecordingUpdated": {
+    "description": "Confirmation after changing a series recording's settings"
+  },
+  "failedToUpdateSeriesRecording": "Unable to update series recording",
+  "@failedToUpdateSeriesRecording": {
+    "description": "Error after changing a series recording's settings failed"
+  },
   "recordCurrentEpisode": "Record This Episode",
   "@recordCurrentEpisode": {
     "description": "Live TV player action to record only the current episode"
@@ -4353,6 +4436,18 @@
   "@seasonalDensityHeavy": {
     "description": "Seasonal effect density: most particles"
   },
+  "seasonalFollower": "Focus Follower",
+  "@seasonalFollower": {
+    "description": "Setting title: shows the holiday piece, like Halloween's planchette, that follows the selected item on Home"
+  },
+  "seasonalFollowerDescription": "A holiday piece, like Halloween's planchette, follows what you select on Home",
+  "@seasonalFollowerDescription": {
+    "description": "Subtitle for the Focus Follower setting in the TV layout"
+  },
+  "seasonalFollowerPointerDescription": "A holiday piece, like Halloween's planchette, replaces the mouse pointer on Home",
+  "@seasonalFollowerPointerDescription": {
+    "description": "Subtitle for the Focus Follower setting in the desktop layout, where the piece takes the place of the mouse pointer"
+  },
   "seasonalRow": "Seasonal Row",
   "@seasonalRow": {
     "description": "Name of the Home row that shows holiday movies"
@@ -4899,6 +4994,14 @@
   "@detailSectionSeerrStats": {
     "description": "Details screen Seerr section: TMDB score, status, budget and revenue"
   },
+  "detailSectionSeerrStreaming": "Streaming services",
+  "@detailSectionSeerrStreaming": {
+    "description": "Details screen Seerr section: logos of the services streaming the title in the user's region"
+  },
+  "seerrStreamingOn": "Streaming on",
+  "@seerrStreamingOn": {
+    "description": "Heading over the logos of the services streaming a Seerr title"
+  },
   "detailSectionSeerrRecommendations": "Recommendations",
   "@detailSectionSeerrRecommendations": {
     "description": "Details screen Seerr section: recommended titles"
@@ -4930,6 +5033,14 @@
   "detailSectionBirthplace": "Birthplace",
   "@detailSectionBirthplace": {
     "description": "Details screen section: a person's place of birth"
+  },
+  "detailSectionPersonLinks": "Links",
+  "@detailSectionPersonLinks": {
+    "description": "Details screen section: buttons that open a person's IMDb, TMDB and social media pages"
+  },
+  "detailSectionPersonLinksSubtitle": "IMDb, TMDB and social media",
+  "@detailSectionPersonLinksSubtitle": {
+    "description": "Subtitle under the person links section switch"
   },
   "detailSectionGuestAppearances": "Guest appearances",
   "@detailSectionGuestAppearances": {
@@ -5470,6 +5581,10 @@
   "@preferredSecondarySubtitleLanguage": {
     "description": "Preferred language used to sort secondary subtitle tracks in the picker. It doesn't turn subtitles on."
   },
+  "secondarySubtitlesEnabledSubtitle": "Show a second subtitle track at the same time. The subtitle menu then asks for the primary or secondary track first",
+  "@secondarySubtitlesEnabledSubtitle": {
+    "description": "Subtitle of the setting that turns secondary subtitles on, explaining the extra step it adds to the subtitle menu"
+  },
   "defaultToNoSubtitles": "Default to No Subtitles",
   "@defaultToNoSubtitles": {
     "description": "Setting for defaulting to no subtitles"
@@ -5482,15 +5597,19 @@
   "@subtitleSize": {
     "description": "Setting for subtitle size"
   },
-  "primarySubtitleSlot": "Primary",
+  "primarySubtitleSlot": "Primary Track",
   "@primarySubtitleSlot": {
     "description": "Label for the primary subtitle selection slot"
   },
-  "secondarySubtitleSlot": "Secondary",
+  "secondarySubtitleSlot": "Secondary Track",
   "@secondarySubtitleSlot": {
     "description": "Label for the secondary subtitle selection slot"
   },
-  "secondarySubtitleTrack": "Secondary Subtitle Track",
+  "secondarySubtitleTrack": "Secondary Subtitles",
+  "secondaryDelayAdjustment": "Secondary Delay Adjustment",
+  "@secondaryDelayAdjustment": {
+    "description": "Title of the secondary subtitle delay menu. This adjustment is added to the primary subtitle delay."
+  },
   "@secondarySubtitleTrack": {
     "description": "Title of the picker for the secondary subtitle track"
   },
@@ -5921,6 +6040,14 @@
   "@showLibrariesInToolbar": {
     "description": "Setting for showing libraries in toolbar"
   },
+  "showLibrariesIndividually": "Show Libraries Individually",
+  "@showLibrariesIndividually": {
+    "description": "Setting that puts each library in the navigation bar as its own button instead of grouping them under the Libraries menu"
+  },
+  "showLibrariesIndividuallySubtitle": "Show each library as its own button in the navigation bar instead of in the Libraries menu",
+  "@showLibrariesIndividuallySubtitle": {
+    "description": "Subtitle for the Show Libraries Individually setting"
+  },
   "navbarAlwaysExpanded": "Always Expand Navbar Labels",
   "@navbarAlwaysExpanded": {
     "description": "Setting to keep every top navbar heading's text label visible at all times, tvOS-style"
@@ -6142,14 +6269,6 @@
   "@libraryJumpToLetter": {
     "description": "Label of the alphabet in a library, which scrolls to the first item starting with the chosen letter"
   },
-  "enableFolderView": "Enable Folder View",
-  "@enableFolderView": {
-    "description": "Setting for enabling folder view"
-  },
-  "showFolderBrowsingOption": "Show folder browsing option",
-  "@showFolderBrowsingOption": {
-    "description": "Description for folder view"
-  },
   "groupItemsIntoCollections": "Group Items into Collections",
   "@groupItemsIntoCollections": {
     "description": "Setting for grouping items into collections"
@@ -6250,6 +6369,14 @@
   "mediaBarModeDescription": "Choose between various media bar styles, or turn the media bar off",
   "@mediaBarModeDescription": {
     "description": "Description for media bar style setting"
+  },
+  "peekHomeRows": "Peek Home Rows",
+  "@peekHomeRows": {
+    "description": "Title of the media bar setting that lets the first home row show over the bottom of the media bar"
+  },
+  "peekHomeRowsDescription": "Show the top half of the first row along the bottom of the media bar",
+  "@peekHomeRowsDescription": {
+    "description": "Description of the Peek Home Rows media bar setting"
   },
   "mediaBarModeMoonfin": "Moonfin",
   "@mediaBarModeMoonfin": {
@@ -6363,7 +6490,7 @@
   "@trailerCaptions": {
     "description": "Setting for YouTube trailer captions"
   },
-  "trailerCaptionsDescription": "Show captions on YouTube trailers in the media bar",
+  "trailerCaptionsDescription": "Show captions on YouTube trailers",
   "@trailerCaptionsDescription": {
     "description": "Description for YouTube trailer captions"
   },
@@ -7205,10 +7332,6 @@
   "featuredContentAppearance": "Featured content, appearance",
   "@featuredContentAppearance": {
     "description": "Media bar settings subtitle"
-  },
-  "posterSizeImageTypeFolderView": "Poster size, image type, folder view",
-  "@posterSizeImageTypeFolderView": {
-    "description": "Library display settings subtitle"
   },
   "gbValue": "{value} GB",
   "@gbValue": {
@@ -10791,6 +10914,14 @@
   "@mapDolbyVisionP7Subtitle": {
     "description": "Setting subtitle for forcing the DV P7 strip path"
   },
+  "stripDolbyVisionHdr10PlusTitle": "Play Dolby Vision with HDR10+ as HDR10+",
+  "@stripDolbyVisionHdr10PlusTitle": {
+    "description": "Setting title: drop the Dolby Vision layer from videos that carry both Dolby Vision and HDR10+"
+  },
+  "stripDolbyVisionHdr10PlusSubtitle": "Drop the Dolby Vision layer from videos that also have HDR10+. Turn this on if those videos play with sound but a black screen.",
+  "@stripDolbyVisionHdr10PlusSubtitle": {
+    "description": "Setting subtitle for dropping Dolby Vision from Dolby Vision plus HDR10+ videos"
+  },
 
   "subtitlesUseEmbeddedStyles": "Use Embedded Subtitle Styles",
   "@subtitlesUseEmbeddedStyles": {
@@ -10816,6 +10947,14 @@
   "showMediaDetailsOnLibraryPageDescription": "Show details of the selected item at the top of Library pages.",
   "@showMediaDetailsOnLibraryPageDescription": {
     "description": "Setting description to show/hide focused media details at the top of the library page"
+  },
+  "libraryCardTitles": "Titles Under Posters",
+  "@libraryCardTitles": {
+    "description": "Setting that shows or hides the title and details under each card in library grids"
+  },
+  "libraryCardTitlesDescription": "Show each item's title and details below its artwork in library grids.",
+  "@libraryCardTitlesDescription": {
+    "description": "Description of the Titles Under Posters setting"
   },
   "useDetailedSubHeadings": "Use Detailed Sub-Headings",
   "@useDetailedSubHeadings": {
@@ -10945,6 +11084,22 @@
   "audioRowsSorting": "Audio Rows sorting",
   "audioRowsSortingDescription": "Sort Audio rows by date added, release date, alphabetically, and more.",
   "audioRowsSortOrderDescription": "Sort Audio rows in ascending or descending order.",
+  "sorting": "Sorting",
+  "imdbRowsSorting": "IMDb Row Sorting",
+  "imdbRowsSortingDescription": "Sort IMDb rows by name, release date, rating, and more.",
+  "imdbRowsSortOrderDescription": "Sort IMDb rows in ascending or descending order.",
+  "tmdbRowsSorting": "TMDB Row Sorting",
+  "tmdbRowsSortingDescription": "Sort TMDB rows by name, release date, rating, and more.",
+  "tmdbRowsSortOrderDescription": "Sort TMDB rows in ascending or descending order.",
+  "seerrRowsSorting": "Seerr Row Sorting",
+  "seerrRowsSortingDescription": "Sort Seerr rows by name, release date, rating, and more.",
+  "seerrRowsSortOrderDescription": "Sort Seerr rows in ascending or descending order.",
+  "externalRowSortDefault": "Default (List Order)",
+  "externalRowSortName": "Name",
+  "externalRowSortReleaseDate": "Release Date",
+  "externalRowSortRating": "Rating",
+  "externalRowSortPopularity": "Popularity",
+  "externalRowSortShuffle": "Shuffle",
   "audioPlaylists": "Audio Playlists",
   "appearance": "Appearance",
   "layout": "Layout",
@@ -10972,6 +11127,10 @@
   "playerRouting": "Player Routing",
   "preferSoftwareDecoders": "Prefer Software Decoders",
   "preferSoftwareDecodersSubtitle": "Use FFmpeg (audio) and libgav1 (AV1) before hardware decoders. Disable if HDMI audio passthrough breaks.",
+  "hevcSoftwareDirectPlay": "Direct Play HEVC (Software Decode)",
+  "hevcSoftwareDirectPlaySubtitle": "Play HEVC up to 1080p from the original file instead of asking the server to transcode it. This Apple TV decodes it in software, so heavy 10-bit or high bitrate files may stutter.",
+  "av1SoftwareUhdDirectPlay": "Direct Play 4K AV1 (Software Decode)",
+  "av1SoftwareUhdDirectPlaySubtitle": "Play AV1 above 1080p, including HDR10, from the original file instead of asking the server to transcode it. This device decodes AV1 in software, so heavy 4K or high bitrate files may stutter.",
   "useExternalPlayer": "Always Use External Player",
   "useExternalPlayerSubtitle": "Open video playback in your selected external app on Android TV.",
   "externalPlayerLiveTvOnly": "Live TV Only",
@@ -11060,6 +11219,10 @@
   "guestAppearances": "Guest Appearances",
   "appearancesSeerr": "Appearances (Seerr)",
   "crewContributionsSeerr": "Crew Contributions (Seerr)",
+  "personWebsite": "Official website",
+  "@personWebsite": {
+    "description": "Tooltip for the button on a person page that opens their own website"
+  },
   "watchWithGroup": "Watch with group",
   "disk": "Disk",
   "openInBrowser": "Open in Browser",
@@ -12225,7 +12388,6 @@
   "failedToExtractCbrArchive": "Failed to extract .cbr archive.",
   "cb7ExtractionUnavailable": "CB7 extraction is not available on this platform.",
   "cb7ExtractionPluginUnavailable": "CB7 extraction plugin is not available on this platform.",
-  "closeGenrePanel": "Close genre panel",
   "loadingShuffle": "Loading shuffle...",
   "libraryShuffleLabel": "LIBRARY SHUFFLE",
   "randomShuffleLabel": "RANDOM SHUFFLE",
@@ -12527,6 +12689,15 @@
   "sortReleaseAscending": "Release Order (Ascending)",
   "sortReleaseDescending": "Release Order (Descending)",
   "sortCustomDragDrop": "Custom (Drag-and-Drop)",
+  "sortCurrent": "Sort: {option}",
+  "@sortCurrent": {
+    "description": "Label beside a sort button showing the sort that is active",
+    "placeholders": {
+      "option": {
+        "type": "String"
+      }
+    }
+  },
   "playlistSortOptions": "Playlist Sort Options",
   "resetSort": "Reset Sort",
   "rewatchSeasonEpisode": "Rewatch S{season}:E{episode}",
@@ -12789,6 +12960,10 @@
   "showAlphabeticalFilters": "Show Alphabet",
   "@showAlphabeticalFilters": {
     "description": "Checkbox label for toggling alphabetical picker visibility in Sort and Filter options"
+  },
+  "libraryFolderView": "Folder View",
+  "@libraryFolderView": {
+    "description": "Checkbox in a library's Sort and Filter options that lists the library one folder at a time instead of all its items at once"
   },
   "personalRatingStyle": "Personal Rating Style",
   "@personalRatingStyle": {
@@ -13099,6 +13274,66 @@
   "setupTourBulletMore": "And plenty more",
   "@setupTourBulletMore": {
     "description": "Closing bullet on the setup screen settings list"
+  },
+  "setupStepOf": "Step {current} of {total}",
+  "@setupStepOf": {
+    "description": "Progress label at the top of each setup wizard step",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "setupCurrent": "Current",
+  "@setupCurrent": {
+    "description": "Tag beside the option that is chosen right now in a setup wizard list"
+  },
+  "setupTvHint": "Up and down to preview · OK to choose · Back twice to skip",
+  "@setupTvHint": {
+    "description": "Remote control hint at the bottom of the setup wizard on TVs"
+  },
+  "setupNavbarTopHint": "Tabs across the top of the screen.",
+  "@setupNavbarTopHint": {
+    "description": "What the Top Bar navigation position gives you"
+  },
+  "setupNavbarLeftHint": "A slim rail of icons down the left side.",
+  "@setupNavbarLeftHint": {
+    "description": "What the Left Sidebar navigation position gives you"
+  },
+  "setupNavbarBottomHint": "Tabs along the bottom edge, in easy reach of your thumb.",
+  "@setupNavbarBottomHint": {
+    "description": "What the Bottom Bar navigation position gives you on phones"
+  },
+  "setupMediaBarMoonfinHint": "Large artwork with the title, details and overview laid over it.",
+  "@setupMediaBarMoonfinHint": {
+    "description": "What the Moonfin media bar style looks like"
+  },
+  "setupMediaBarMakdHint": "Large artwork led by a big title logo.",
+  "@setupMediaBarMakdHint": {
+    "description": "What the MakD media bar style looks like"
+  },
+  "setupMediaBarBookshelfHint": "Titles shelved as book spines, with the featured one face out.",
+  "@setupMediaBarBookshelfHint": {
+    "description": "What the Bookshelf media bar style looks like"
+  },
+  "setupMediaBarGalleryHint": "The featured title opened up, with the next few lined up beside it.",
+  "@setupMediaBarGalleryHint": {
+    "description": "What the Gallery media bar style looks like"
+  },
+  "setupMediaBarBannerHint": "A shorter banner above your rows, so more of them fit on screen.",
+  "@setupMediaBarBannerHint": {
+    "description": "What the Banner media bar style looks like"
+  },
+  "setupMediaBarAyaHint": "Artwork first in a framed panel, with your rows right underneath.",
+  "@setupMediaBarAyaHint": {
+    "description": "What the Aya media bar style looks like"
+  },
+  "setupMediaBarOffHint": "No featured area. Home opens straight onto your rows.",
+  "@setupMediaBarOffHint": {
+    "description": "What turning the media bar off does to the Home screen"
   },
   "runSetupAgain": "Run setup again",
   "@runSetupAgain": {
@@ -13914,9 +14149,33 @@
   "@homeScreenBackdrop": {
     "description": "Setting to show or hide the backdrop image behind the home screen"
   },
+  "homeScreenBackdropFullScreen": "Full Screen",
+  "@homeScreenBackdropFullScreen": {
+    "description": "Home Screen Backdrop option that fills the whole screen with the focused item's backdrop"
+  },
+  "homeScreenBackdropCorner": "Corner",
+  "@homeScreenBackdropCorner": {
+    "description": "Home Screen Backdrop option that shows the focused item's backdrop in the top right corner, fading into the background like the Google TV home screen"
+  },
+  "homeScreenBackdropTop": "Top",
+  "@homeScreenBackdropTop": {
+    "description": "Home Screen Backdrop option that shows the focused item's backdrop across the top half of the screen, fading into the background toward the bottom"
+  },
   "detailsScreenBackdrop": "Details Screen Backdrop",
   "@detailsScreenBackdrop": {
     "description": "Setting to show or hide the backdrop image behind the item details screen"
+  },
+  "detailsBackdropSize": "Backdrop Size",
+  "@detailsBackdropSize": {
+    "description": "Setting on phones for how big the backdrop image behind the item details screen is drawn"
+  },
+  "detailsBackdropFullScreen": "Full Screen",
+  "@detailsBackdropFullScreen": {
+    "description": "Backdrop Size option that zooms the backdrop to fill the whole details screen"
+  },
+  "detailsBackdropFit": "Fit",
+  "@detailsBackdropFit": {
+    "description": "Backdrop Size option that shows the whole backdrop across the top of the details screen, fading into the page below it"
   },
   "libraryBackdrops": "Library Backdrops",
   "@libraryBackdrops": {
@@ -14252,9 +14511,9 @@
   },
   "settingsApplePlayerUi": "Video player",
   "@settingsApplePlayerUi": {
-    "description": "Settings label on iPhone and iPad for choosing which player plays video"
+    "description": "Settings label on iPhone, iPad and Apple TV for choosing which player plays video"
   },
-  "settingsApplePlayerUiDescription": "The native Apple style player has no casting, swipe gestures, orientation lock, audio delay or PiP button",
+  "settingsApplePlayerUiDescription": "The native Apple style player has no casting, audio delay or PiP button, and its rotation lock is only in Live TV",
   "@settingsApplePlayerUiDescription": {
     "description": "Settings description for the video player choice, listing what the native Apple style player lacks"
   },
@@ -14281,5 +14540,515 @@
   "playerTransportDocked": "Docked",
   "@playerTransportDocked": {
     "description": "Option that puts the play, skip and seek buttons in the bottom bar with the other player buttons"
+  },
+  "incompleteRecording": "Incomplete",
+  "@incompleteRecording": {
+    "description": "Badge and detail label for a Live TV recording that was written for less than its scheduled length"
+  },
+  "incompleteRecordingMinutes": "{recorded} of {expected} min",
+  "@incompleteRecordingMinutes": {
+    "description": "How many minutes of an incomplete Live TV recording were written, out of its scheduled length with padding",
+    "placeholders": {
+      "recorded": {
+        "type": "int",
+        "example": "23"
+      },
+      "expected": {
+        "type": "int",
+        "example": "37"
+      }
+    }
+  },
+  "completeShowingScheduled": "Complete showing scheduled {dateTime}",
+  "@completeShowingScheduled": {
+    "description": "Detail line status: a later complete showing of the incomplete episode will be recorded",
+    "placeholders": {
+      "dateTime": {
+        "type": "String",
+        "example": "Thu 8:00 PM"
+      }
+    }
+  },
+  "completeCopyRecorded": "Complete copy recorded {dateTime}",
+  "@completeCopyRecorded": {
+    "description": "Detail line status: a complete copy of the incomplete episode has since been recorded",
+    "placeholders": {
+      "dateTime": {
+        "type": "String",
+        "example": "Thu 8:00 PM"
+      }
+    }
+  },
+  "noCompleteShowingFound": "No complete showing found",
+  "@noCompleteShowingFound": {
+    "description": "Detail line status: no later complete showing of the incomplete episode was found in the guide"
+  },
+  "keepAsComplete": "Keep as Complete",
+  "@keepAsComplete": {
+    "description": "Action that clears the Incomplete mark on a Live TV recording for everyone on the server"
+  },
+  "keptAsComplete": "Marked as complete",
+  "@keptAsComplete": {
+    "description": "Snackbar confirmation after Keep as Complete"
+  },
+  "unableToKeepAsComplete": "Unable to mark as complete",
+  "@unableToKeepAsComplete": {
+    "description": "Snackbar shown when Keep as Complete fails"
+  },
+  "recordPromptTitle": "Record {name}",
+  "@recordPromptTitle": {
+    "description": "Title of the Record prompt for a program that is already airing",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordPromptStarted": "{minutes, plural, =1{This showing started 1 minute ago, so the recording will miss the start.} other{This showing started {minutes} minutes ago, so the recording will miss the start.}}",
+  "@recordPromptStarted": {
+    "description": "First line of the Record prompt, saying how long ago the program started",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "recordPromptAlsoRecordLater": "Also record the future showing to get a complete recording?",
+  "@recordPromptAlsoRecordLater": {
+    "description": "Record prompt question when a future showing is shown below it"
+  },
+  "recordPromptSearchLater": "Also record a future showing automatically once one is found, to get a complete recording?",
+  "@recordPromptSearchLater": {
+    "description": "Record prompt question when no future showing is known yet and Moonfin will look for one"
+  },
+  "recordPromptNow": "Now",
+  "@recordPromptNow": {
+    "description": "Label of the Record prompt card for the program that is airing now"
+  },
+  "recordPromptLater": "Future showing",
+  "@recordPromptLater": {
+    "description": "Label of the Record prompt card for the future showing that would also be recorded"
+  },
+  "recordPromptAired": "{minutes, plural, =1{1 min already aired} other{{minutes} min already aired}}",
+  "@recordPromptAired": {
+    "description": "Beside the progress bar on the Record prompt's Now card",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "recordPromptUncertainMatch": "Matched by title and description only. Check it's the same program.",
+  "@recordPromptUncertainMatch": {
+    "description": "Caution under the future showing when it has no season and episode numbers to confirm it is the same program"
+  },
+  "recordPromptDescriptionsDiffer": "The descriptions differ, so this may be a different program.",
+  "@recordPromptDescriptionsDiffer": {
+    "description": "Caution under the future showing when its description differs from the program airing now"
+  },
+  "recordPromptSameEpisode": "Same episode (S{season}E{episode})",
+  "@recordPromptSameEpisode": {
+    "description": "Note under the future showing when its season and episode match the program airing now",
+    "placeholders": {
+      "season": {
+        "type": "int"
+      },
+      "episode": {
+        "type": "int"
+      }
+    }
+  },
+  "recordPromptAlreadyScheduled": "Already set to record",
+  "@recordPromptAlreadyScheduled": {
+    "description": "Note in the future showing's card when a recording is already scheduled for it, by anyone"
+  },
+  "recordPromptTomorrow": "Tomorrow",
+  "@recordPromptTomorrow": {
+    "description": "When the future showing airs, used in the Record Now and ... button"
+  },
+  "recordNowOnly": "Record Now Only",
+  "@recordNowOnly": {
+    "description": "Record prompt choice: only record the program that is airing now"
+  },
+  "recordNowAnd": "Record Now and {when}",
+  "@recordNowAnd": {
+    "description": "Record prompt choice: record now and the future showing. The placeholder is a time today, Tomorrow, a weekday or a short date",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "recordNowAndLater": "Record Now and Future Showing",
+  "@recordNowAndLater": {
+    "description": "Record prompt choice when no future showing is known yet: record now and let Moonfin find a future showing"
+  },
+  "recordOnlyLater": "Record {when} Only",
+  "@recordOnlyLater": {
+    "description": "Record prompt choice: skip the airing now and record only the future showing. The placeholder is a time today, Tomorrow, a weekday or a short date",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "recordLaterShowingOnly": "Record Future Showing Only",
+  "@recordLaterShowingOnly": {
+    "description": "Record prompt choice when no future showing is known yet: skip the airing now and let Moonfin record a future showing"
+  },
+  "laterShowingOnlyRequested": "The future showing will be recorded.",
+  "@laterShowingOnlyRequested": {
+    "description": "Snackbar after choosing to record only the future showing"
+  },
+  "unableToRequestLaterShowingOnly": "Couldn't request the future showing, so nothing will be recorded.",
+  "@unableToRequestLaterShowingOnly": {
+    "description": "Snackbar when only the future showing was chosen and asking for it failed"
+  },
+  "laterShowingRequested": "Recording started. A future showing will be recorded too.",
+  "@laterShowingRequested": {
+    "description": "Snackbar after recording now and asking for a future showing"
+  },
+  "unableToRequestLaterShowing": "Recording started, but couldn't request a future showing.",
+  "@unableToRequestLaterShowing": {
+    "description": "Snackbar when the recording started but asking for a future showing failed"
+  },
+  "trailerCount": "{count, plural, =1{1 trailer} other{{count} trailers}}",
+  "@trailerCount": {
+    "description": "How many trailers the trailer picker lists, shown in its header",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trailerNumber": "Trailer {number}",
+  "@trailerNumber": {
+    "description": "Fallback name in the trailer picker for a trailer the server gave no name, numbered by its place in the list",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "subtitled": "Subtitled",
+  "@subtitled": {
+    "description": "Chip in the trailer picker on a trailer that has subtitles burned into the video"
+  },
+  "rommAccount": "RomM account",
+  "@rommAccount": {
+    "description": "Title of the screen, and the button on a game library, for linking the user's own RomM account"
+  },
+  "rommAccountIntro": "Link your RomM account to play from your own RomM library and keep your saves in RomM.",
+  "@rommAccountIntro": {
+    "description": "Explains what linking a RomM account does, shown above the Link button"
+  },
+  "rommLinkAccount": "Link RomM account",
+  "@rommLinkAccount": {
+    "description": "Button that starts linking a RomM account"
+  },
+  "rommLinkInstructions": "Sign in to RomM and enter this code to link your account.",
+  "@rommLinkInstructions": {
+    "description": "Instructions above the code while a RomM link waits for approval"
+  },
+  "rommLinkScanOrVisit": "Scan the QR code with your phone, or go to {url}",
+  "@rommLinkScanOrVisit": {
+    "description": "Shown on TV beside the QR code while a RomM link waits for approval",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "rommOpen": "Open RomM",
+  "@rommOpen": {
+    "description": "Button that opens the RomM approval page in the browser with the code filled in"
+  },
+  "rommWaitingForApproval": "Waiting for you to approve the code in RomM...",
+  "@rommWaitingForApproval": {
+    "description": "Status shown while the app waits for the RomM code to be approved"
+  },
+  "rommLinkedAs": "Linked as {username}",
+  "@rommLinkedAs": {
+    "description": "Shown when the user's RomM account is linked",
+    "placeholders": {
+      "username": {
+        "type": "String"
+      }
+    }
+  },
+  "rommLinked": "Your RomM account is linked.",
+  "@rommLinked": {
+    "description": "Shown when the user's RomM account is linked and the server sent no user name"
+  },
+  "rommUnlinkNote": "Unlinking stops Moonfin from using your RomM key. The key stays in RomM until you remove it from your API tokens there.",
+  "@rommUnlinkNote": {
+    "description": "Explains what Unlink does on the RomM account screen"
+  },
+  "rommUnlink": "Unlink",
+  "@rommUnlink": {
+    "description": "Button that unlinks the user's RomM account"
+  },
+  "rommLinkExpired": "The code expired before it was approved. Link again to get a new one.",
+  "@rommLinkExpired": {
+    "description": "Error when a RomM link code ran out of time"
+  },
+  "rommLinkDenied": "The link was turned down in RomM.",
+  "@rommLinkDenied": {
+    "description": "Error when the user declined the RomM link request"
+  },
+  "rommUnreachable": "Moonfin couldn't reach RomM. Try again in a moment.",
+  "@rommUnreachable": {
+    "description": "Error when the server couldn't reach RomM while linking"
+  },
+  "rommNotAvailable": "This server has no RomM library.",
+  "@rommNotAvailable": {
+    "description": "Shown on the RomM account screen when the server has no RomM library"
+  },
+  "rommAccountLoadFailed": "Couldn't load your RomM account.",
+  "@rommAccountLoadFailed": {
+    "description": "Error when the RomM account status couldn't be loaded from the server"
+  },
+  "reviews": "Reviews",
+  "@reviews": {
+    "description": "Title of the row, tab and card on the details screen that lists TMDB user reviews"
+  },
+  "detailSectionReviews": "Reviews",
+  "@detailSectionReviews": {
+    "description": "Details screen section: user reviews from TMDB"
+  },
+  "spotlightReviewsCount": "{count, plural, =1{1 review} other{{count} reviews}}",
+  "@spotlightReviewsCount": {
+    "description": "How many reviews a title has, under the Reviews card on the details screen",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readOnTmdb": "Read on TMDB",
+  "@readOnTmdb": {
+    "description": "Button in an opened review that opens the review on the TMDB website"
+  },
+  "addServerButtonSubtitle": "By address, or with a Plex or Emby Connect account",
+  "@addServerButtonSubtitle": {
+    "description": "Second line of the Add Server button on the server screen"
+  },
+  "addServerChooseHow": "Choose how you'd like to connect.",
+  "@addServerChooseHow": {
+    "description": "Subtitle of the first step of the Add Server dialog"
+  },
+  "addServerAddressChoice": "Jellyfin or Emby on your network or online",
+  "@addServerAddressChoice": {
+    "description": "Add Server dialog: what the Server Address option is for"
+  },
+  "addServerPlexChoice": "Use your Plex account to find its servers",
+  "@addServerPlexChoice": {
+    "description": "Add Server dialog: what the Sign in with Plex option does"
+  },
+  "addServerAddressHelp": "The same address you'd open in a browser, including the port.",
+  "@addServerAddressHelp": {
+    "description": "Add Server dialog: help under the Connect to Server title"
+  },
+  "addServerDetectNote": "Works with Jellyfin and Emby. A Plex address opens the Plex sign-in.",
+  "@addServerDetectNote": {
+    "description": "Add Server dialog: note under the address field"
+  },
+  "addServerChecking": "Checking {address}",
+  "@addServerChecking": {
+    "description": "Add Server dialog: shown under the field while the typed address is being tried",
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "addServerUnreachableDetail": "Check the address and port, and that the server is running.",
+  "@addServerUnreachableDetail": {
+    "description": "Add Server dialog: detail under Unable to connect to server"
+  },
+  "addServerFound": "Server found",
+  "@addServerFound": {
+    "description": "Add Server dialog: title once the address answered"
+  },
+  "addServerFoundNote": "Continue to choose who's signing in.",
+  "@addServerFoundNote": {
+    "description": "Add Server dialog: under the server that was found"
+  },
+  "addServerUseDifferentAddress": "Use a different address",
+  "@addServerUseDifferentAddress": {
+    "description": "Add Server dialog: goes back to the address field instead of keeping the server that was found"
+  },
+  "musicArtistCount": "{count, plural, =1{1 artist} other{{count} artists}}",
+  "@musicArtistCount": {
+    "description": "Count next to the title of a music library's Artists screen",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "musicSongCount": "{count, plural, =1{1 song} other{{count} songs}}",
+  "@musicSongCount": {
+    "description": "Count of songs, next to the Songs screen title and under a playlist",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "musicPlaylistCount": "{count, plural, =1{1 playlist} other{{count} playlists}}",
+  "@musicPlaylistCount": {
+    "description": "Count next to the title of a music library's Playlists screen",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "musicPlayCount": "{count, plural, =1{1 play} other{{count} plays}}",
+  "@musicPlayCount": {
+    "description": "How many times a song was played, at the end of a Most Played row",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allArtists": "All Artists",
+  "@allArtists": {
+    "description": "Artists screen switch: every artist, not only those credited on albums"
+  },
+  "libraryZToA": "Z to A",
+  "@libraryZToA": {
+    "description": "Sort order from Z to A"
+  },
+  "musicSortYear": "Year",
+  "@musicSortYear": {
+    "description": "Albums screen sort: by release year, newest first"
+  },
+  "musicFilter": "Filter",
+  "@musicFilter": {
+    "description": "Albums screen button that opens the genre filter"
+  },
+  "musicGenreFilterTitle": "Filter by Genre",
+  "@musicGenreFilterTitle": {
+    "description": "Title of the genre list the Albums screen's Filter button opens"
+  },
+  "openAlbum": "Open Album",
+  "@openAlbum": {
+    "description": "Button that opens an album's details screen"
+  },
+  "openPlaylist": "Open Playlist",
+  "@openPlaylist": {
+    "description": "Button that opens a playlist's details screen, where its order can be changed"
+  },
+  "allSongsAToZ": "All Songs A to Z",
+  "@allSongsAToZ": {
+    "description": "Songs screen button that opens the full list of songs by name"
+  },
+  "musicMix": "Mix",
+  "@musicMix": {
+    "description": "Small label over a music mix card, as in a playlist the app put together"
+  },
+  "musicMixEverything": "Everything",
+  "@musicMixEverything": {
+    "description": "Songs screen mix card that shuffles the whole library"
+  },
+  "musicMixEverythingSubtitle": "300 songs at random",
+  "@musicMixEverythingSubtitle": {
+    "description": "Line under the Everything mix card"
+  },
+  "mostPlayed": "Most Played",
+  "@mostPlayed": {
+    "description": "Songs screen mix card and list of the songs played most"
+  },
+  "musicMixMostPlayedSubtitle": "Your top 100",
+  "@musicMixMostPlayedSubtitle": {
+    "description": "Line under the Most Played mix card"
+  },
+  "musicMixFreshArrivals": "Fresh Arrivals",
+  "@musicMixFreshArrivals": {
+    "description": "Songs screen mix card of the newest songs in the library"
+  },
+  "musicMixFreshArrivalsSubtitle": "The newest 100 songs",
+  "@musicMixFreshArrivalsSubtitle": {
+    "description": "Line under the Fresh Arrivals mix card"
+  },
+  "musicMixRediscover": "Rediscover",
+  "@musicMixRediscover": {
+    "description": "Songs screen mix card of favorite songs that haven't been played in a while"
+  },
+  "musicMixRediscoverSubtitle": "Favorites you haven't played lately",
+  "@musicMixRediscoverSubtitle": {
+    "description": "Line under the Rediscover mix card"
+  },
+  "musicSortMostAlbums": "Most Albums",
+  "@musicSortMostAlbums": {
+    "description": "Genres screen order: the genres with the most albums first"
+  },
+  "bookSeriesPosition": "Book {index} of {total}",
+  "@bookSeriesPosition": {
+    "description": "Series screen: where the reader is in a series, the next unread book's number and how many books it has",
+    "placeholders": {
+      "index": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bookFavoriteCount": "{count, plural, =1{1 favorite} other{{count} favorites}}",
+  "@bookFavoriteCount": {
+    "description": "Book library Favorites screen header count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bookSortZToA": "Z to A",
+  "@bookSortZToA": {
+    "description": "Authors screen order, from Z back to A"
+  },
+  "bookSortMostTitles": "Most Titles",
+  "@bookSortMostTitles": {
+    "description": "Book genres screen order: the genres with the most titles first"
+  },
+  "bookSurpriseMe": "Surprise Me",
+  "@bookSurpriseMe": {
+    "description": "Button on a book genre that opens a random unread title from it"
+  },
+  "bookShuffleAudiobooks": "Shuffle Audiobooks",
+  "@bookShuffleAudiobooks": {
+    "description": "Button on an author that plays one of their audiobooks at random"
+  },
+  "bookStartReading": "Start Reading",
+  "@bookStartReading": {
+    "description": "Button on an author that opens their first unread book"
+  },
+  "bookOtherBooks": "Other Books",
+  "@bookOtherBooks": {
+    "description": "Heading over an author's books that aren't part of a series"
+  },
+  "bookDiscoverSearchBooks": "Search Open Library",
+  "@bookDiscoverSearchBooks": {
+    "description": "Placeholder in the Discover search field for books"
+  },
+  "bookDiscoverSearchAudiobooks": "Search LibriVox",
+  "@bookDiscoverSearchAudiobooks": {
+    "description": "Placeholder in the Discover search field for audiobooks"
+  },
+  "bookDiscoverFeatured": "Featured",
+  "@bookDiscoverFeatured": {
+    "description": "Label over the highlighted title at the top of Discover"
+  },
+  "bookReaderControlsAutoHide": "Controls hide automatically",
+  "@bookReaderControlsAutoHide": {
+    "description": "Comic reader toggle while its bars fade out on their own"
+  },
+  "bookReaderControlsStayVisible": "Controls stay visible",
+  "@bookReaderControlsStayVisible": {
+    "description": "Comic reader toggle while its bars stay on screen"
   }
 }

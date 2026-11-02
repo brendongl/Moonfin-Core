@@ -38,13 +38,50 @@ class _VideoPlaybackScreen extends StatelessWidget {
           const _SectionHeader('Media Player Behavior'),
           adaptiveListSection(
             children: [
-              if (SipflixSettingsMode.advanced)
+              if (SipflixSettingsMode.advanced) ...[
+                if (PlatformDetection.isAndroid)
+                  EnumPreferenceTile<PlaybackEnginePreference>(
+                    preference: UserPreferences.playbackEnginePreference,
+                    title: PlatformDetection.isTV
+                        ? l10n.settingsPlaybackEngineAndroidTv
+                        : l10n.settingsPlaybackEngineAndroidTv.replaceAll(
+                            'Android TV',
+                            'Android',
+                          ),
+                    description: PlatformDetection.isTV
+                        ? l10n.settingsPlaybackEngineAndroidTvDescription
+                        : l10n.settingsPlaybackEngineAndroidTvDescription
+                              .replaceAll('Android TV', 'Android'),
+                    icon: Icons.video_settings,
+                    labelOf: (v) => switch (v) {
+                      PlaybackEnginePreference.media3 =>
+                        l10n.settingsPlaybackEngineMedia3Recommended,
+                      PlaybackEnginePreference.mpv =>
+                        l10n.settingsPlaybackEngineMpvLegacy,
+                    },
+                  ),
+                if (offersApplePlayerChoice)
+                  EnumPreferenceTile<ApplePlayerUi>(
+                    preference: UserPreferences.applePlayerUi,
+                    title: l10n.settingsApplePlayerUi,
+                    // The description lists what the native player lacks on a
+                    // phone or tablet, which doesn't hold on a television.
+                    description: PlatformDetection.isAppleTV
+                        ? null
+                        : l10n.settingsApplePlayerUiDescription,
+                    icon: Icons.smart_display_outlined,
+                    labelOf: (v) => switch (v) {
+                      ApplePlayerUi.flutter => l10n.settingsApplePlayerUiStandard,
+                      ApplePlayerUi.native => l10n.settingsApplePlayerUiNative,
+                    },
+                  ),
                 SwitchPreferenceTile(
                   preference: UserPreferences.showDescriptionOnPause,
                   title: l10n.showDescriptionOnPause,
                   subtitle: l10n.dimVideoShowOverview,
                   icon: Icons.pause_circle_outline,
                 ),
+              ],
               EnumPreferenceTile<ZoomMode>(
                 preference: UserPreferences.playerZoomMode,
                 title: l10n.playerZoomMode,

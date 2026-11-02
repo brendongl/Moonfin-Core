@@ -5,8 +5,10 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.ContextWrapper
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.hardware.display.DisplayManager
 import android.media.AudioDeviceCallback
@@ -73,6 +75,7 @@ import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.MediaCodecAudioRenderer
 import androidx.media3.exoplayer.Renderer
+import androidx.media3.exoplayer.RenderersFactory
 import androidx.media3.exoplayer.RendererCapabilities
 import androidx.media3.exoplayer.mediacodec.ForwardingMediaCodecAdapter
 import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
@@ -81,7 +84,8 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
-import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
+import androidx.media3.exoplayer.text.TextOutput
+import androidx.media3.exoplayer.text.TextRenderer
 import androidx.media3.exoplayer.video.MediaCodecVideoRenderer
 import androidx.media3.exoplayer.video.VideoRendererEventListener
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -104,12 +108,15 @@ import io.github.peerless2012.ass.media.type.AssRenderType
 import java.io.File
 import java.nio.ByteBuffer
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
 import org.moonfin.nativevideo.iec.Iec61937AudioOutputProvider
 import org.moonfin.nativevideo.subtitle.DeclaredSubtitle
+import org.moonfin.nativevideo.subtitle.DualSubtitleTrackSelector
 import org.moonfin.nativevideo.subtitle.SidecarSourceFactory
 import org.moonfin.nativevideo.subtitle.SecondarySubtitleOverlay
 import org.moonfin.nativevideo.subtitle.SourceTree
+import org.moonfin.nativevideo.subtitle.SubtitleBox
 import org.moonfin.nativevideo.subtitle.SupAwareSubtitleParserFactory
 import org.moonfin.nativevideo.subtitle.TextStreamOffsetMediaSource
 import org.moonfin.nativevideo.subtitle.TimeOffsetMediaSource
@@ -118,7 +125,10 @@ import org.moonfin.nativevideo.subtitle.declaredSubtitleFrom
 import org.moonfin.nativevideo.subtitle.declaredSubtitlesFrom
 import org.moonfin.nativevideo.subtitle.externalFormatIdMatches
 import org.moonfin.nativevideo.subtitle.joinStackedCues
+import org.moonfin.nativevideo.subtitle.overriddenTrackOrdinal
+import org.moonfin.nativevideo.subtitle.primaryCueWithoutDefaultMargin
 import org.moonfin.nativevideo.subtitle.sourceTreeFor
+import org.moonfin.nativevideo.subtitle.supportsSecondarySubtitleFormat
 import org.moonfin.nativevideo.subtitle.syncDelaysPayload
 import org.moonfin.nativevideo.ts.withHdmvTsSupport
 
@@ -626,6 +636,22 @@ private fun emitFfmpegDecoderDiagnosticsOnce() {
     )
 }
 
+// A seek to the same item, period and playback position must not discard
+// subtitles: Media3 can report the seek without emitting another cue group.
+@UnstableApi
+internal fun subtitlePositionChanged(
+    old: Player.PositionInfo,
+    next: Player.PositionInfo,
+): Boolean = old.mediaItemIndex != next.mediaItemIndex ||
+    old.mediaItem != next.mediaItem ||
+    old.periodIndex != next.periodIndex ||
+    old.windowUid != next.windowUid ||
+    old.periodUid != next.periodUid ||
+    old.positionMs != next.positionMs ||
+    old.contentPositionMs != next.contentPositionMs ||
+    old.adGroupIndex != next.adGroupIndex ||
+    old.adIndexInAdGroup != next.adIndexInAdGroup
+
 @UnstableApi
 class Media3VideoView(
     private val context: Context,
@@ -664,6 +690,11 @@ class Media3VideoView(
         // surface more than once, so one retry is not always enough. The
         // recovery window is what stops this running on.
         private const val DISPLAY_MODE_SWITCH_MAX_RETRIES = 3
+        // A channel change or the next episode is a stop and then a new
+        // source. The stop hands the display back this much later, so a source
+        // arriving in between keeps the mode instead of the television
+        // flipping to its default and straight back.
+        private const val DISPLAY_MODE_RESTORE_GRACE_MS = 2_000L
         /** One greppable logcat tag for everything live recovery reports. */
         private const val LIVE_TAG = "MoonfinLive"
         // An HDMI route flap pauses the player through the becoming-noisy
@@ -765,6 +796,19 @@ class Media3VideoView(
     private var heldStartSettle: DisplayModeSettle? = null
     private var heldStartDisplayListener: DisplayManager.DisplayListener? = null
     private val heldStartRunnable = Runnable { runHeldStart() }
+    private val deferredDisplayModeRestore = Runnable { restorePreferredDisplayMode() }
+    private var observedDisplayModeId: Int? = null
+    private var ownRestoreAtMs = 0L
+    private val displayModeListener: DisplayManager.DisplayListener? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            object : DisplayManager.DisplayListener {
+                override fun onDisplayAdded(displayId: Int) {}
+                override fun onDisplayRemoved(displayId: Int) {}
+                override fun onDisplayChanged(displayId: Int) = noteDisplayModeChange()
+            }
+        } else {
+            null
+        }
     private var displayModeSwitchRetriesForCurrentSource = 0
     private var decoderReclaimRetriesForCurrentSource = 0
 
@@ -787,6 +831,10 @@ class Media3VideoView(
     private var subtitleOsdBottomFraction: Float = 0f
     private val secondarySubtitleView = SubtitleView(context)
     private lateinit var secondarySubtitleOverlay: SecondarySubtitleOverlay
+    private var secondarySubtitleTrackId: Int? = null
+    private var secondarySubtitleUrl: String? = null
+    private var secondarySubtitleCodec: String? = null
+    private var secondarySubtitleDelayMs = 0L
     private val containerView: FrameLayout = object : FrameLayout(context) {
         override fun onVisibilityAggregated(isVisible: Boolean) {
             super.onVisibilityAggregated(isVisible)
@@ -833,7 +881,6 @@ class Media3VideoView(
                 FrameLayout.LayoutParams.MATCH_PARENT,
             ),
         )
-
         container.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 // A view that lost the slot stays released, so only the slot
@@ -861,12 +908,14 @@ class Media3VideoView(
     // and rebuilt throws "DefaultTrackSelector is accessed on the wrong thread"
     // on the new player's  playback thread, killing that thread and freezing
     // playback.
-    private lateinit var trackSelector: DefaultTrackSelector
+    private lateinit var trackSelector: DualSubtitleTrackSelector
     private val audioPipeline = ExoPlayerAudioPipeline()
     private val audioAttributeState = AudioAttributeState()
     private var preferFfmpegDecoder = Media3Bridge.preferFfmpegDecoderEnabled()
     @Volatile
     private var doviCompatMode = DoviCompatMode.fromWire(Media3Bridge.doviCompatMode())
+    @Volatile
+    private var stripDolbyVision = false
     private var allowExternalAudioEffects = Media3Bridge.allowExternalAudioEffectsEnabled()
     private var frameRateSwitchingBehavior = Media3Bridge.frameRateSwitchingBehavior()
     private var passthroughMode = Media3Bridge.passthroughMode()
@@ -980,11 +1029,23 @@ class Media3VideoView(
     private var openedAudioEffectSessionId = C.AUDIO_SESSION_ID_UNSET
     private var originalPreferredDisplayModeId: Int? = null
     private var activePreferredDisplayModeId: Int? = null
+    // The display the viewer had before this player took the mode, which a
+    // held mode must not stand in for when the next video picks its own.
+    private var baseDisplayMode: DisplayModeOption? = null
+    // Whether the held mode was chosen for the source now playing, as
+    // opposed to carried over from the one before it.
+    private var displayModeChosenForCurrentSource = false
     private var detectedFrameRate: Float? = null
     private var sourceFrameRateHint: Float? = null
     private var sourceVideoWidthHint = 0
     private var sourceVideoHeightHint = 0
-    private var audioOffloadDisabled = false
+    // Offload only saves battery, which a TV has no use for, and on some TVs an
+    // offloaded audio-only track never starts.
+    private var audioOffloadDisabled = runCatching {
+        val pm = context.packageManager
+        pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            pm.hasSystemFeature("amazon.hardware.fire_tv")
+    }.getOrDefault(false)
     private var audioOffloadRetryAttemptedForCurrentSource = false
     private var sessionTunnelingDisabled = Media3Bridge.sessionTunnelingDisabledEnabled()
     private var currentAudioIsBitstream = false
@@ -1029,9 +1090,13 @@ class Media3VideoView(
 
     private val externalSubtitleConfigurations = mutableListOf<MediaItem.SubtitleConfiguration>()
 
-    /** So a stale cue never lingers after the position has jumped. */
+    /** Clear drawn cues and cached placement after seeks or subtitle timing changes. */
     private fun clearSubtitleCues() {
-        subtitleView.setCues(emptyList())
+        if (::secondarySubtitleOverlay.isInitialized) {
+            secondarySubtitleOverlay.resetPrimaryCues(clearSecondary = true)
+        } else {
+            subtitleView.setCues(emptyList())
+        }
     }
 
     /**
@@ -1125,26 +1190,17 @@ class Media3VideoView(
     }
 
     private val listener = object : Player.Listener {
-        @Suppress("DEPRECATION")
-        override fun onCues(cues: List<Cue>) {
-            val stacked = joinStackedCues(cues)
-            subtitleView.setCues(stacked)
-            if (::secondarySubtitleOverlay.isInitialized) {
-                secondarySubtitleOverlay.updatePrimaryCues(
-                    stacked,
-                    allowAutomaticShift = !selectedSubtitleIsAss,
-                )
-            }
-        }
-
         override fun onCues(cueGroup: CueGroup) {
-            val stacked = joinStackedCues(cueGroup.cues)
-            subtitleView.setCues(stacked)
+            val format = collectTracks(C.TRACK_TYPE_TEXT).firstOrNull {
+                trackSelector.isPrimaryTrackSelected(it.group, it.trackIndex)
+            }?.let { it.group.getFormat(it.trackIndex) }
+            val stacked = joinStackedCues(cueGroup.cues.map {
+                primaryCueWithoutDefaultMargin(it, format)
+            })
             if (::secondarySubtitleOverlay.isInitialized) {
-                secondarySubtitleOverlay.updatePrimaryCues(
-                    stacked,
-                    allowAutomaticShift = !selectedSubtitleIsAss,
-                )
+                secondarySubtitleOverlay.updatePrimaryCues(stacked)
+            } else {
+                subtitleView.setCues(stacked)
             }
         }
 
@@ -1183,6 +1239,7 @@ class Media3VideoView(
         }
 
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (playWhenReady) assOverlayView?.stopAwaitingPausedSeekDialogue()
             // The HDMI switch drops the audio route and the player pauses
             // itself. A pause the user asked for has to survive the switch, so
             // only the system's own is worth undoing.
@@ -1310,6 +1367,8 @@ class Media3VideoView(
                     pendingAudioIndex = null
                 }
             }
+            applySecondarySubtitle()
+            assOverlayView?.setPrimaryVisible(subtitleTrackEnabled && selectedSubtitleIsAss)
             emitTracksChanged()
             reportUnsupportedVideoIfNeeded()
             emitState()
@@ -1360,8 +1419,16 @@ class Media3VideoView(
             if (reason == Player.DISCONTINUITY_REASON_SEEK ||
                 reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT
             ) {
-                clearSubtitleCues()
-                secondarySubtitleOverlay.renderAt(player.currentPosition)
+                if (subtitlePositionChanged(oldPosition, newPosition)) {
+                    clearSubtitleCues()
+                    assOverlayView?.rememberPlaybackPosition(newPosition.positionMs)
+                    if (subtitleTrackEnabled && selectedSubtitleIsAss) {
+                        assOverlayView?.renderAtPlaybackPosition(
+                            newPosition.positionMs,
+                            waitForDialogue = !player.playWhenReady,
+                        )
+                    }
+                }
                 scheduleAudioRekickAfterSeek()
                 // Otherwise Dart only learns the seek landed from the next
                 // 250ms ticker tick, which can still report the pre-seek
@@ -1494,6 +1561,7 @@ class Media3VideoView(
             )
         }
 
+
         override fun onAudioDecoderInitialized(
             eventTime: AnalyticsListener.EventTime,
             decoderName: String,
@@ -1556,23 +1624,16 @@ class Media3VideoView(
         player = createPlayer()
         secondarySubtitleOverlay = SecondarySubtitleOverlay(
             view = secondarySubtitleView,
-            dataSourceFactory = { bootDataSourceFactory },
-            mainHandler = mainHandler,
-            positionMs = { if (isPlayerReleased) lastPlaybackPositionMs else player.currentPosition },
-            onFailure = { message ->
-                Media3Bridge.emitEvent(
-                    mapOf("event" to "secondarySubtitleError", "message" to message),
-                )
-            },
-            onPrimaryVerticalOffset = { offsetPx ->
-                subtitleView.translationY = offsetPx
-            },
+            primaryView = subtitleView,
         )
 
         applyTrackSelectorForCurrentSource()
 
         containerView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             applyVideoLayout()
+        }
+        subtitleView.addOnLayoutChangeListener { _, left, top, _, _, oldLeft, oldTop, _, _ ->
+            if (left != oldLeft || top != oldTop) pushAssInk()
         }
 
         refreshSubtitleRendererMode()
@@ -1595,6 +1656,15 @@ class Media3VideoView(
         ) {
             context.getSystemService<AudioManager>()
                 ?.registerAudioDeviceCallback(audioDeviceCallback, mainHandler)
+        }
+
+        // A mode switch drops the surface and the audio route whoever asked for
+        // it, so the switch recovery follows the display rather than only this
+        // player's own requests.
+        if (role == "main" && displayModeListener != null) {
+            observedDisplayModeId = currentDisplayModeId()
+            context.getSystemService<DisplayManager>()
+                ?.registerDisplayListener(displayModeListener, mainHandler)
         }
     }
 
@@ -1734,6 +1804,10 @@ class Media3VideoView(
             context.getSystemService<AudioManager>()
                 ?.unregisterAudioDeviceCallback(audioDeviceCallback)
         }
+        displayModeListener?.let {
+            context.getSystemService<DisplayManager>()?.unregisterDisplayListener(it)
+        }
+        mainHandler.removeCallbacks(deferredDisplayModeRestore)
     }
 
     // The default load control stops buffering at a byte budget that a
@@ -1982,7 +2056,7 @@ class Media3VideoView(
         }
         emitFfmpegDecoderDiagnosticsOnce()
         // Fresh selector for every player; see the trackSelector field comment.
-        trackSelector = DefaultTrackSelector(context)
+        trackSelector = DualSubtitleTrackSelector(context)
         audioDelayProcessor.setDelayMs(audioDelayMs)
         val passthroughPolicy = AudioPassthroughPolicy.fromWire(
             passthroughMode,
@@ -2034,6 +2108,8 @@ class Media3VideoView(
             AssHandlerConfig(cacheSize = assCacheSizeMb()),
         )
         registerAssFonts(assHandler)
+        // Tie extractor callbacks to this player, not a later replacement.
+        val associatedAssOverlay = AtomicReference<MoonfinAssOverlayView?>()
         // Serializes track creation and dialogue reads against the overlay's
         // render thread.
         assParserFactory = MoonfinAssParserFactory(
@@ -2046,10 +2122,14 @@ class Media3VideoView(
             // inner layer ends up producing.
             DoviCompatExtractorsFactory(
                 LiveFmp4ExtractorsFactory(
-                    extractorsFactory.withMoonfinMkvSupport(assParserFactory, assHandler),
+                    extractorsFactory.withMoonfinMkvSupport(
+                        assParserFactory, assHandler,
+                        onAssDialogueLoaded = { associatedAssOverlay.get()?.onAssDialogueLoaded() },
+                    ),
                     assParserFactory,
                 ),
                 mode = { doviCompatMode },
+                stripDolbyVision = { stripDolbyVision },
                 convertNal62 = DoviRpu::convertP7NalToP8,
                 onReport = ::onDoviCompatReport,
             ),
@@ -2081,7 +2161,19 @@ class Media3VideoView(
             })
         }
 
-        return ExoPlayer.Builder(context, renderersFactory.withAssSupport(assHandler))
+        val primaryRenderers = renderersFactory.withAssSupport(assHandler)
+        val dualRenderers = RenderersFactory { handler, video, audio, text, metadata ->
+            val primary = primaryRenderers.createRenderers(handler, video, audio, text, metadata)
+            val secondary = TextRenderer(object : TextOutput {
+                override fun onCues(cueGroup: CueGroup) {
+                    if (::secondarySubtitleOverlay.isInitialized) {
+                        secondarySubtitleOverlay.updateCues(cueGroup.cues)
+                    }
+                }
+            }, handler.looper)
+            primary + secondary
+        }
+        return ExoPlayer.Builder(context, dualRenderers)
             .setTrackSelector(trackSelector)
             .setLoadControl(buildLoadControl())
             .setMediaSourceFactory(bootMediaSourceFactory)
@@ -2091,12 +2183,13 @@ class Media3VideoView(
             .build()
             .also {
                 attachAssOverlay(assHandler)
+                associatedAssOverlay.set(requireNotNull(assOverlayView))
                 // init() sets up the handler's looper and registers it as a
                 // listener. Its callbacks reach libass unlocked, so the
                 // forwarder takes that seat instead.
                 assHandler.init(it)
                 it.removeListener(assHandler)
-                it.addListener(MoonfinAssPlayerListener(assHandler))
+                it.addListener(MoonfinAssPlayerListener(assHandler, requireNotNull(assOverlayView)))
                 if (currentMediaType != "audio") {
                     if (useSurfaceView) {
                         it.setVideoSurfaceView(videoView as SurfaceView)
@@ -2162,9 +2255,26 @@ class Media3VideoView(
             .toInt()
     }
 
+    // Kept in the ASS canvas's own coordinates, so a crop that moves the canvas
+    // without redrawing it can still shift the secondary's copy.
+    private var assInk: List<Rect> = emptyList()
+
+    private fun pushAssInk() {
+        // The ASS canvas follows the video box, the secondary the full frame.
+        val dx = (subtitleView.left - secondarySubtitleView.left).toFloat()
+        val dy = (subtitleView.top - secondarySubtitleView.top).toFloat()
+        secondarySubtitleOverlay.updatePrimaryInk(assInk.map {
+            SubtitleBox(it.left + dx, it.top + dy, it.right + dx, it.bottom + dy)
+        })
+    }
+
     private fun attachAssOverlay(assHandler: AssHandler) {
         releaseAssOverlay()
         val overlay = MoonfinAssOverlayView(context, assHandler)
+        overlay.onInkChanged = { ink ->
+            assInk = ink
+            pushAssInk()
+        }
         subtitleView.addView(
             overlay,
             FrameLayout.LayoutParams(
@@ -2180,17 +2290,22 @@ class Media3VideoView(
     // the last references to the handler's native objects.
     private fun releaseAssOverlay() {
         assOverlayView?.let { overlay ->
+            overlay.onInkChanged = null
             subtitleView.removeView(overlay)
             overlay.release()
         }
         assOverlayView = null
+        assInk = emptyList()
+        // createPlayer() attaches the first overlay before init builds this.
+        if (::secondarySubtitleOverlay.isInitialized) pushAssInk()
     }
 
+    // setSource, the only caller, has already settled the display mode for the
+    // next source, so the rebuild leaves the window alone.
     private fun rebuildPlayerForDecoderPreference() {
         cancelPendingRetime()
         closeExternalAudioEffectSessionIfOpen()
         currentAudioSessionId = C.AUDIO_SESSION_ID_UNSET
-        restorePreferredDisplayMode()
         detectedFrameRate = null
         releaseAssOverlay()
         player.removeListener(listener)
@@ -2423,6 +2538,11 @@ class Media3VideoView(
                 }
 
                 "disableSubtitleTrack" -> {
+                    rememberSourceArguments(
+                        "forceSubtitlesDisabledOnStart" to true,
+                        "primarySubtitleSelection" to null,
+                        "closedCaptionTrackId" to null,
+                    )
                     trackSelector.parameters = trackSelector.parameters
                         .buildUpon()
                         .clearOverridesOfType(C.TRACK_TYPE_TEXT)
@@ -2433,6 +2553,7 @@ class Media3VideoView(
                     selectedSubtitleIsBitmap = false
                     selectedExternalSubtitleUrl = null
                     subtitleTrackEnabled = false
+                    secondarySubtitleOverlay.setPrimaryEnabled(false)
 
                     pendingSubtitleIndex = null
                     pendingSubtitleCodec = null
@@ -2609,6 +2730,11 @@ class Media3VideoView(
                 }
 
                 "disableSubtitleTrack" -> {
+                    rememberSourceArguments(
+                        "forceSubtitlesDisabledOnStart" to true,
+                        "primarySubtitleSelection" to null,
+                        "closedCaptionTrackId" to null,
+                    )
                     trackSelector.parameters = trackSelector.parameters
                         .buildUpon()
                         .clearOverridesOfType(C.TRACK_TYPE_TEXT)
@@ -2619,6 +2745,7 @@ class Media3VideoView(
                     selectedSubtitleIsBitmap = false
                     selectedExternalSubtitleUrl = null
                     subtitleTrackEnabled = false
+                    secondarySubtitleOverlay.setPrimaryEnabled(false)
                     pendingSubtitleIndex = null
                     pendingSubtitleCodec = null
                     pendingSubtitleIsExternal = null
@@ -2655,6 +2782,11 @@ class Media3VideoView(
     private fun setSource(arguments: Any?) {
         val args = arguments as? Map<*, *> ?: return
         secondarySubtitleOverlay.clear()
+        secondarySubtitleTrackId = null
+        secondarySubtitleUrl = null
+        secondarySubtitleCodec = null
+        trackSelector.setSecondaryTrack(null)
+        secondarySubtitleDelayMs = clampManualDelayMs((args["secondarySubtitleDelayMs"] as? Number)?.toLong() ?: 0L)
         lastSourceArguments = args
         val url = args["url"]?.toString() ?: return
         val startPositionMs = (args["startPositionMs"] as? Number)?.toLong() ?: 0L
@@ -2664,7 +2796,6 @@ class Media3VideoView(
         cancelResumeWedgeCheck()
         pausedWhileReady = false
 
-        restorePreferredDisplayMode()
         detectedFrameRate = null
         // Most containers, mkv and ts among them, come out of the extractor
         // with no frame rate on the Format, so the rate the server reported
@@ -2681,6 +2812,28 @@ class Media3VideoView(
         val isAudio = nextMediaType == "audio"
         val mediaTypeChanged = nextMediaType != currentMediaType
         val isPreview = args["preview"] as? Boolean ?: false
+
+        // Handing the display back between two videos makes the television
+        // renegotiate twice when both want the same mode, so a video keeps the
+        // last one, claims it from a stop's pending restore, and the switch
+        // only runs if the new rate needs another. A renegotiation already
+        // under way keeps its recovery window: the new source is the one the
+        // dropped surface and audio route will hit.
+        displayModeChosenForCurrentSource = false
+        if (DisplayModeSwitchPolicy.keepModeForNextSource(
+                isMainPlayer = role == "main",
+                switchingEnabled = isFrameRateSwitchingEnabled(),
+                nextIsAudio = isAudio,
+                nextFrameRateKnown = sourceFrameRateHint != null,
+            )
+        ) {
+            mainHandler.removeCallbacks(deferredDisplayModeRestore)
+            cancelHeldStart()
+            clearSurfaceFrameRateHint()
+            wasPlayingBeforeDisplayModeSwitch = false
+        } else {
+            restorePreferredDisplayMode()
+        }
 
         currentMediaType = nextMediaType
         // Seed losslessness from the source's default audio stream so the
@@ -2712,6 +2865,7 @@ class Media3VideoView(
             ?.lowercase()
             ?.takeIf { it.isNotEmpty() }
         currentIsLive = args["isLive"] as? Boolean ?: false
+        stripDolbyVision = args["stripDolbyVision"] as? Boolean ?: false
         currentIsPreview = isPreview
         audioOffloadRetryAttemptedForCurrentSource = false
         stereoDownmixRetryAttemptedForCurrentSource = false
@@ -2753,25 +2907,38 @@ class Media3VideoView(
 
         resetTrackSelectionsForNewSource()
         externalSubtitleConfigurations.clear()
-        declaredSubtitlesFrom(args["externalSubtitles"]).forEach(::appendExternalSubtitle)
+        declaredSubtitlesFrom(args["externalSubtitles"]).forEach { appendExternalSubtitle(it) }
+        selectSecondarySubtitle(mapOf(
+            "url" to args["secondarySubtitleUrl"],
+            "codec" to args["secondarySubtitleCodec"],
+            "embeddedTrackId" to args["secondarySubtitleTrackId"],
+        ), sourceOpening = true)
         selectedSubtitleCodec = null
         selectedSubtitleIsExternal = false
         selectedSubtitleIsBitmap = false
         selectedExternalSubtitleUrl = null
         val forceSubtitlesDisabledOnStart = args["forceSubtitlesDisabledOnStart"] as? Boolean ?: false
         subtitleTrackEnabled = !forceSubtitlesDisabledOnStart
-        pendingSubtitleIndex = null
-        pendingSubtitleCodec = null
-        pendingSubtitleIsExternal = null
-        pendingSubtitleIsBitmap = null
-        pendingExternalSubtitleUrl = null
+        secondarySubtitleOverlay.setPrimaryEnabled(subtitleTrackEnabled)
+        // Replay the latest request after recreation, once the new track groups arrive.
+        val primarySelection = args["primarySubtitleSelection"] as? Map<*, *>
+        pendingSubtitleIndex = (primarySelection?.get("index") as? Number)?.toInt()
+        pendingSubtitleCodec = primarySelection?.get("codec")?.toString()
+        pendingSubtitleIsExternal = primarySelection?.get("isExternalSubtitle") as? Boolean
+        pendingSubtitleIsBitmap = primarySelection?.get("isBitmapSubtitle") as? Boolean
+        pendingExternalSubtitleUrl = primarySelection?.get("externalSubtitleUrl")?.toString()
+        pendingExternalSubtitleUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            if (externalSubtitleConfigurations.none { it.uri == parseUri(url) }) {
+                appendExternalSubtitle(DeclaredSubtitle(url, pendingSubtitleCodec, null, null))
+            }
+        }
         // The first onTracksChanged applies this while the player is still
         // buffering, so playback starts on the requested track rather than
         // opening the container default and switching once it lands.
         pendingAudioIndex = (args["audioTrackOrdinal"] as? Number)
             ?.toInt()
             ?.takeIf { it > 0 }
-        pendingClosedCaptionId = null
+        pendingClosedCaptionId = (args["closedCaptionTrackId"] as? Number)?.toInt()
         firstFrameRendered = false
         firstFrameCover.visibility = View.VISIBLE
         if (letterboxCrop != null) {
@@ -2802,17 +2969,10 @@ class Media3VideoView(
             prepareCurrentSource(startPositionMs, playWhenReady = autoPlay)
         }
         playerHasLoadedSource = true
-        secondarySubtitleOverlay.setDelayMs(
-            (args["secondarySubtitleDelayMs"] as? Number)?.toLong() ?: 0L,
-        )
         secondarySubtitleOverlay.configureAppearance(
             (args["secondarySubtitleFontSize"] as? Number)?.toFloat(),
             (args["secondarySubtitleOffset"] as? Number)?.toFloat(),
             (args["secondarySubtitleTextColor"] as? Number)?.toInt(),
-        )
-        secondarySubtitleOverlay.select(
-            args["secondarySubtitleUrl"]?.toString()?.takeIf { it.isNotBlank() },
-            args["secondarySubtitleCodec"]?.toString(),
         )
     }
 
@@ -2879,7 +3039,11 @@ class Media3VideoView(
         val modes = display.supportedModes ?: return null
         val chosen = DisplayModeChooser.choose(
             modes = modes.map { it.toOption() },
-            currentMode = display.mode.toOption(),
+            currentMode = DisplayModeSwitchPolicy.chooserReference(
+                baseMode = baseDisplayMode,
+                displayMode = display.mode.toOption(),
+                holdingMode = activePreferredDisplayModeId != null,
+            ),
             contentFrameRate = contentFrameRate,
             allowResolutionChange = frameRateSwitchingBehavior == "scaleontv",
             videoWidth = if (sourceVideoWidthHint > 0) sourceVideoWidthHint else videoWidthPx,
@@ -2921,9 +3085,28 @@ class Media3VideoView(
         if (originalPreferredDisplayModeId == null) {
             originalPreferredDisplayModeId = window.attributes.preferredDisplayModeId
         }
+        if (activePreferredDisplayModeId == null) {
+            baseDisplayMode = display.mode.toOption()
+        }
 
         val preferredMode = choosePreferredDisplayMode(display, normalizedFrameRate)
         if (preferredMode == null) {
+            // No mode fits, so the viewer's own mode doesn't either: handing it
+            // back would only renegotiate HDMI under the opening audio. The
+            // mode in use stays, unless scale on tv left the last video's
+            // resolution on a source that didn't choose it.
+            if (DisplayModeSwitchPolicy.restoreOnNoMatch(
+                    holdingMode = activePreferredDisplayModeId != null,
+                    heldForCurrentSource = displayModeChosenForCurrentSource,
+                    resolutionScaling = frameRateSwitchingBehavior == "scaleontv",
+                    heldResolutionMatchesBase = baseDisplayMode?.let {
+                        it.width == display.mode.physicalWidth &&
+                            it.height == display.mode.physicalHeight
+                    } ?: true,
+                )
+            ) {
+                restorePreferredDisplayMode()
+            }
             // The display offering nothing usable is the one outcome that looks
             // identical to the feature being off, so it reports what it saw.
             emitFrameRateState(
@@ -2939,6 +3122,7 @@ class Media3VideoView(
         val currentModeId = window.attributes.preferredDisplayModeId
         if (currentModeId == preferredModeId || activePreferredDisplayModeId == preferredModeId) {
             activePreferredDisplayModeId = preferredModeId
+            displayModeChosenForCurrentSource = true
             emitFrameRateState(
                 detectedFrameRate = normalizedFrameRate,
                 appliedFrameRate = preferredMode.refreshRate,
@@ -2950,13 +3134,24 @@ class Media3VideoView(
             return
         }
 
-        displayModeSwitchAtMs = SystemClock.elapsedRealtime()
-        wasPlayingBeforeDisplayModeSwitch = player.playWhenReady
+        // The window can be pointed back at the mode the display already shows,
+        // for example after a restore. Nothing renegotiates then, and arming
+        // recovery anyway turns every unrelated error in the next few seconds
+        // into a re-prepare of the same source.
+        if (DisplayModeSwitchPolicy.requestChangesPhysicalMode(
+                currentModeId = display.mode.modeId,
+                targetModeId = preferredModeId,
+            )
+        ) {
+            displayModeSwitchAtMs = SystemClock.elapsedRealtime()
+            wasPlayingBeforeDisplayModeSwitch = player.playWhenReady
+        }
 
         val updatedLayoutParams = window.attributes
         updatedLayoutParams.preferredDisplayModeId = preferredModeId
         window.attributes = updatedLayoutParams
         activePreferredDisplayModeId = preferredModeId
+        displayModeChosenForCurrentSource = true
 
         emitFrameRateState(
             detectedFrameRate = normalizedFrameRate,
@@ -2982,6 +3177,10 @@ class Media3VideoView(
     }
 
     private fun stopPlaybackAndRestoreDisplayMode() {
+        secondarySubtitleTrackId = null
+        secondarySubtitleUrl = null
+        secondarySubtitleCodec = null
+        trackSelector.setSecondaryTrack(null)
         secondarySubtitleOverlay.clear()
         cancelPendingRetime()
         // A canonical stop ends ownership of this source. Clear it before
@@ -2992,12 +3191,18 @@ class Media3VideoView(
         player.stop()
         player.clearMediaItems()
         disableCapabilityReselection()
-        restorePreferredDisplayMode()
+        // A held start belongs to the source that just stopped. The display
+        // itself is handed back a moment later, so a source that follows
+        // straight away keeps the mode.
+        cancelHeldStart()
+        mainHandler.removeCallbacks(deferredDisplayModeRestore)
+        mainHandler.postDelayed(deferredDisplayModeRestore, DISPLAY_MODE_RESTORE_GRACE_MS)
         firstFrameCover.visibility = View.VISIBLE
         emitState()
     }
 
     private fun restorePreferredDisplayMode() {
+        mainHandler.removeCallbacks(deferredDisplayModeRestore)
         cancelHeldStart()
         clearSurfaceFrameRateHint()
         endDisplayModeSwitchRecovery()
@@ -3022,6 +3227,9 @@ class Media3VideoView(
         restoredLayoutParams.preferredDisplayModeId = originalModeId
         window.attributes = restoredLayoutParams
         activePreferredDisplayModeId = null
+        displayModeChosenForCurrentSource = false
+        baseDisplayMode = null
+        ownRestoreAtMs = SystemClock.elapsedRealtime()
     }
 
     private fun applySurfaceFrameRateHint(frameRate: Float) {
@@ -3212,6 +3420,7 @@ class Media3VideoView(
             .setTunnelingEnabled(shouldEnableTunneling)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitleTrackEnabled || subtitleRetime?.disabling == true)
 
+        trackSelector.suspendSecondary(subtitleRetime?.disabling == true)
         trackSelector.setParameters(parametersBuilder)
     }
 
@@ -3356,6 +3565,7 @@ class Media3VideoView(
             return
         }
         manualSubtitleDelayMs = nextDelayMs
+        rememberSourceArguments("subtitleDelayMs" to nextDelayMs)
         clearSubtitleCues()
         applySubtitleDelay()
         emitSyncDelayState()
@@ -3427,7 +3637,7 @@ class Media3VideoView(
     }
 
     // A resume from the background or the screensaver reloads
-    // lastSourceArguments, so the secondary track and its settings are kept
+    // lastSourceArguments, so subtitle selections and their settings are kept
     // there as they change.
     private fun rememberSourceArguments(vararg entries: Pair<String, Any?>) {
         val args = lastSourceArguments ?: return
@@ -3436,19 +3646,100 @@ class Media3VideoView(
         }
     }
 
-    private fun selectSecondarySubtitle(args: Map<*, *>?) {
+    private fun selectSecondarySubtitle(args: Map<*, *>?, sourceOpening: Boolean = false) {
         val url = args?.get("url")?.toString()?.takeIf { it.isNotBlank() }
         val codec = args?.get("codec")?.toString()
+        val id = (args?.get("embeddedTrackId") as? Number)?.toInt()?.takeIf { it > 0 }
+        // Keep the current cue when the same track is selected again. The renderer may
+        // not emit another cue for that selection.
+        if (!sourceOpening && id == secondarySubtitleTrackId &&
+            url == secondarySubtitleUrl && codec == secondarySubtitleCodec
+        ) return
+        secondarySubtitleUrl = url
+        secondarySubtitleCodec = codec
+        secondarySubtitleTrackId = id
         rememberSourceArguments(
             "secondarySubtitleUrl" to url,
             "secondarySubtitleCodec" to codec,
+            "secondarySubtitleTrackId" to id,
         )
-        secondarySubtitleOverlay.select(url, codec)
+        trackSelector.setSecondaryTrack(null)
+        secondarySubtitleOverlay.select(id != null || url != null)
+        // Declare a startup subtitle before the initial prepare. Switching between
+        // declared files reuses the source. Adding a new file during playback prepares
+        // it again at the current position.
+        val added = ensureSecondarySubtitleSource()
+        if (sourceOpening) return
+        if (added) {
+            prepareCurrentSource(player.currentPosition, player.playWhenReady)
+        } else {
+            applySecondarySubtitle()
+            // The adjustment can change while Secondary is Off. Existing source
+            // wrappers still hold its old offset, so synchronize them when a
+            // track is enabled again. Avoid retiming already up-to-date sources.
+            if ((id != null || url != null) &&
+                (embeddedOffsetSource == null ||
+                    embeddedOffsetSource?.currentSecondaryOffsetUs != secondarySubtitleOffsetUs())
+            ) {
+                applySubtitleDelay()
+            }
+        }
+    }
+
+    private fun ensureSecondarySubtitleSource(): Boolean {
+        if (secondarySubtitleTrackId != null) return false
+        val url = secondarySubtitleUrl ?: return false
+        if (externalSubtitleConfigurations.any { it.uri == parseUri(url) }) return false
+        appendExternalSubtitle(DeclaredSubtitle(url, secondarySubtitleCodec, null, null), isDefault = false)
+        return true
+    }
+
+    private fun applySecondarySubtitle() {
+        if (subtitleRetime?.disabling == true) return
+        val id = secondarySubtitleTrackId
+        val entry = if (id != null) {
+            collectTracks(C.TRACK_TYPE_TEXT).getOrNull(id - 1)
+        } else {
+            secondarySubtitleUrl?.let(::findExternalSubtitle)
+        } ?: return // Keep the selection pending until the track appears in the source.
+        val format = entry.group.getFormat(entry.trackIndex)
+        if (!entry.supported || !supportsSecondarySubtitleFormat(format.sampleMimeType, format.codecs)) {
+            if (id != null) {
+                // An unsupported embedded track may still have a server SRT/VTT URL.
+                secondarySubtitleTrackId = null
+                rememberSourceArguments("secondarySubtitleTrackId" to null)
+                trackSelector.setSecondaryTrack(null)
+                if (ensureSecondarySubtitleSource()) {
+                    prepareCurrentSource(player.currentPosition, player.playWhenReady)
+                } else {
+                    applySecondarySubtitle()
+                }
+            }
+            return
+        }
+        val selection = TrackSelectionOverride(entry.group, listOf(entry.trackIndex))
+        secondarySubtitleOverlay.select(
+            enabled = true,
+            restoreRetained = trackSelector.isSecondaryTrackActive(entry.group, entry.trackIndex),
+        )
+        if (trackSelector.setSecondaryTrack(selection)) {
+            Media3Bridge.emitEvent(mapOf(
+                "event" to "secondarySubtitleSelection",
+                "mode" to if (id != null) "embedded" else "external",
+                "trackId" to id,
+            ))
+        }
     }
 
     private fun setSecondarySubtitleDelay(delayMs: Long) {
-        rememberSourceArguments("secondarySubtitleDelayMs" to delayMs)
-        secondarySubtitleOverlay.setDelayMs(delayMs)
+        val next = clampManualDelayMs(delayMs)
+        val changed = secondarySubtitleDelayMs != next
+        secondarySubtitleDelayMs = next
+        rememberSourceArguments("secondarySubtitleDelayMs" to next)
+        if (changed && (secondarySubtitleTrackId != null || secondarySubtitleUrl != null)) {
+            secondarySubtitleOverlay.clearSecondaryCues()
+            applySubtitleDelay()
+        }
     }
 
     private fun configureSecondarySubtitleStyle(args: Map<*, *>?) {
@@ -3900,6 +4191,11 @@ class Media3VideoView(
     }
 
     private fun refreshSubtitleRendererMode() {
+        // Synchronize libass with the selected primary track, not playback
+        // ticks. A paused player may never render again after an Off request.
+        val assPrimaryVisible = subtitleTrackEnabled && selectedSubtitleIsAss
+        assOverlayView?.setPrimaryVisible(assPrimaryVisible)
+        secondarySubtitleOverlay.setPrimaryUsesTopFallback(assPrimaryVisible)
         val desiredMode = SubtitleRendererMode.NATIVE
         val resolvedMode = SubtitleRendererMode.NATIVE
         val fallbackReason = if (requestedSubtitleRendererMode == SubtitleRendererMode.ASS_OVERLAY) {
@@ -3912,8 +4208,14 @@ class Media3VideoView(
         activeSubtitleRendererMode = resolvedMode
 
         applySubtitleRendererMode(activeSubtitleRendererMode)
-        // The overlay only shifts once the source tree shifts the cues with it.
+        // Apply the current delay before forcing a paused ASS frame.
         assOverlayView?.timeOffsetUs = if (embeddedOffsetSource == null) 0L else subtitleOffsetUs()
+        if (assPrimaryVisible && !player.playWhenReady) {
+            assOverlayView?.renderAtPlaybackPosition(
+                player.currentPosition,
+                waitForDialogue = true,
+            )
+        }
 
         if (previousActive != activeSubtitleRendererMode || desiredMode != previousActive) {
             emitSubtitleRendererModeChanged(desiredMode)
@@ -3963,6 +4265,8 @@ class Media3VideoView(
     }
 
     private fun clearAssSubtitleScript() {
+        // Hide immediately, but keep libass's last frame for a paused reselect.
+        assOverlayView?.setPrimaryVisible(false)
     }
 
     /**
@@ -3983,9 +4287,9 @@ class Media3VideoView(
         prepareCurrentSource(currentPosition, playWhenReady = playWhenReady)
     }
 
-    private fun appendExternalSubtitle(subtitle: DeclaredSubtitle) {
+    private fun appendExternalSubtitle(subtitle: DeclaredSubtitle, isDefault: Boolean = true) {
         val builder = MediaItem.SubtitleConfiguration.Builder(parseUri(subtitle.url))
-            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
+            .setSelectionFlags(if (isDefault) C.SELECTION_FLAG_DEFAULT else 0)
             // ass-media matches selected Media3 text tracks back to libass tracks by ID.
             .setId((EXTERNAL_SUBTITLE_ID_BASE + externalSubtitleConfigurations.size).toString())
         codecToMimeType(subtitle.codec)?.let(builder::setMimeType)
@@ -4059,6 +4363,8 @@ class Media3VideoView(
             fontSize = fontSize,
             fontWeight = fontWeight,
             verticalOffset = verticalOffset,
+            embeddedStylesEnabled = subtitleEmbeddedStylesEnabled,
+            embeddedFontSizesEnabled = subtitleEmbeddedFontSizesEnabled,
         )
     }
 
@@ -4151,6 +4457,28 @@ class Media3VideoView(
         )
     }
 
+    /** Preserve explicit audio and primary subtitle choices when source track groups change. */
+    private fun rememberTrackOverridesForSourceRebuild() {
+        if (!playerHasLoadedSource) return
+        val overrides = trackSelector.parameters.overrides
+        fun ordinal(entries: List<TrackEntry>): Int? = overriddenTrackOrdinal(
+            entries.map { it.group to it.trackIndex }, overrides,
+        )
+
+        if (pendingAudioIndex == null) pendingAudioIndex = ordinal(collectTracks(C.TRACK_TYPE_AUDIO))
+        if (!subtitleTrackEnabled || pendingSubtitleIndex != null || pendingClosedCaptionId != null) return
+        val subtitle = ordinal(collectTracks(C.TRACK_TYPE_TEXT))
+        if (subtitle != null) {
+            pendingSubtitleIndex = subtitle
+            pendingSubtitleCodec = selectedSubtitleCodec
+            pendingSubtitleIsExternal = selectedSubtitleIsExternal
+            pendingSubtitleIsBitmap = selectedSubtitleIsBitmap
+            pendingExternalSubtitleUrl = selectedExternalSubtitleUrl
+        } else {
+            pendingClosedCaptionId = ordinal(collectClosedCaptionTracks())
+        }
+    }
+
     /**
      * The one place the current source is handed to the player, for the first
      * prepare and every re-prepare after it. Playback with no subtitle timing
@@ -4159,6 +4487,10 @@ class Media3VideoView(
      */
     private fun prepareCurrentSource(startPositionMs: Long, playWhenReady: Boolean) {
         val url = currentUrl ?: return
+        // Rebuilding may change Media3 track-group IDs. Retry the existing
+        // primary choice when the replacement tracks become available.
+        rememberTrackOverridesForSourceRebuild()
+        clearSubtitleCues()
         cancelPendingRetime()
 
         val mediaItemBuilder = MediaItem.Builder()
@@ -4175,8 +4507,9 @@ class Media3VideoView(
             isPreview = currentIsPreview,
             mediaType = currentMediaType,
             externalCount = externalSubtitleConfigurations.size,
-            manualDelayMs = manualSubtitleDelayMs,
+            manualDelayMs = if (manualSubtitleDelayMs != 0L) manualSubtitleDelayMs else secondarySubtitleDelayMs,
             hasEmbeddedWrapper = embeddedOffsetSource != null,
+            hasSecondarySidecar = secondarySubtitleTrackId == null && secondarySubtitleUrl != null,
         )
         when (tree) {
             SourceTree.PLAYER_ITEM -> {
@@ -4210,11 +4543,20 @@ class Media3VideoView(
             .build()
         val content = bootMediaSourceFactory.createMediaSource(contentItem)
         val offsetUs = subtitleOffsetUs()
-        val embedded = TextStreamOffsetMediaSource(content, offsetUs)
+        val embedded = TextStreamOffsetMediaSource(content, offsetUs, secondarySubtitleOffsetUs())
         val sidecars = externalSubtitleConfigurations.map { configuration ->
             TimeOffsetMediaSource(
                 SidecarSourceFactory.create(configuration, bootDataSourceFactory, assParserFactory),
                 offsetUs,
+                secondarySubtitleOffsetUs(),
+                onSecondaryError = { error ->
+                    mainHandler.post {
+                        Media3Bridge.emitEvent(mapOf(
+                            "event" to "secondarySubtitleError",
+                            "message" to (error.message ?: "Could not load secondary subtitle"),
+                        ))
+                    }
+                },
             )
         }
         embeddedOffsetSource = embedded
@@ -4225,6 +4567,9 @@ class Media3VideoView(
     }
 
     private fun subtitleOffsetUs(): Long = manualSubtitleDelayMs * 1000L
+
+    private fun secondarySubtitleOffsetUs(): Long =
+        (manualSubtitleDelayMs + secondarySubtitleDelayMs) * 1000L
 
     /**
      * Pushes the current offsets into the source tree. The first non zero
@@ -4241,8 +4586,9 @@ class Media3VideoView(
                 isPreview = currentIsPreview,
                 mediaType = currentMediaType,
                 externalCount = externalSubtitleConfigurations.size,
-                manualDelayMs = manualSubtitleDelayMs,
+                manualDelayMs = if (manualSubtitleDelayMs != 0L) manualSubtitleDelayMs else secondarySubtitleDelayMs,
                 hasEmbeddedWrapper = false,
+                hasSecondarySidecar = secondarySubtitleTrackId == null && secondarySubtitleUrl != null,
             )
             if (tree == SourceTree.CUSTOM_TREE && playerHasLoadedSource) {
                 prepareCurrentSource(player.currentPosition, player.playWhenReady)
@@ -4274,6 +4620,7 @@ class Media3VideoView(
         val request = subtitleRetime
         subtitleRetime = null
         if (request?.disabling == true && !isDisposed && !isPlayerReleased) {
+            trackSelector.suspendSecondary(false)
             trackSelector.parameters = trackSelector.parameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !subtitleTrackEnabled)
                 .build()
@@ -4287,6 +4634,7 @@ class Media3VideoView(
         if (isDisposed || isPlayerReleased || retimeRunnable != null || request.writing) return
         if (!request.disabling) {
             request.disabling = true
+            trackSelector.suspendSecondary(true)
             trackSelector.parameters = trackSelector.parameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
                 .build()
@@ -4297,23 +4645,25 @@ class Media3VideoView(
         val embedded = embeddedOffsetSource ?: return
         val sidecars = sidecarOffsetSources
         val offsetUs = subtitleOffsetUs()
+        val secondaryOffsetUs = secondarySubtitleOffsetUs()
         request.writing = true
         // This also orders writes after queued selection invalidations when
         // text was already Off and no track-change callback will be delivered.
         val posted = Handler(owner.playbackLooper).post playback@{
             if (subtitleRetime !== request) return@playback
-            embedded.setTimeOffsetUs(offsetUs)
-            for (source in sidecars) source.setTimeOffsetUs(offsetUs)
+            embedded.setTimeOffsetUs(offsetUs, secondaryOffsetUs)
+            for (source in sidecars) source.setTimeOffsetUs(offsetUs, secondaryOffsetUs)
             mainHandler.post completion@{
                 if (subtitleRetime !== request || player !== owner || isDisposed || isPlayerReleased) {
                     return@completion
                 }
                 request.writing = false
-                if (offsetUs != subtitleOffsetUs()) {
+                if (offsetUs != subtitleOffsetUs() || secondaryOffsetUs != secondarySubtitleOffsetUs()) {
                     retimeTextTrack()
                     return@completion
                 }
                 subtitleRetime = null
+                trackSelector.suspendSecondary(false)
                 assOverlayView?.timeOffsetUs = offsetUs
                 // Keep accepted overrides rather than restoring a snapshot of
                 // possibly stale Tracks. New pending choices and Off take priority.
@@ -4323,6 +4673,7 @@ class Media3VideoView(
                     }
                     applyTrackSelectorForCurrentSource()
                 }
+                applySecondarySubtitle()
             }
         }
         if (!posted) cancelPendingRetime()
@@ -4687,6 +5038,33 @@ class Media3VideoView(
         wasPlayingBeforeDisplayModeSwitch = false
     }
 
+    private fun currentDisplayModeId(): Int? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null
+        return findHostActivity()?.windowManager?.defaultDisplay?.mode?.modeId
+    }
+
+    // The television renegotiates the link under whatever source comes next,
+    // so a mode change this player's switching caused arms the recovery even
+    // when it wasn't a request, a restore on stop for one. A change anything
+    // else made is left to the normal error handling.
+    private fun noteDisplayModeChange() {
+        val modeId = currentDisplayModeId() ?: return
+        val previous = observedDisplayModeId
+        observedDisplayModeId = modeId
+        if (DisplayModeSwitchPolicy.observedModeChange(previous, modeId) &&
+            DisplayModeSwitchPolicy.ownsObservedModeChange(
+                switchingEnabled = isFrameRateSwitchingEnabled(),
+                holdingMode = activePreferredDisplayModeId != null,
+                msSinceOwnRestore = ownRestoreAtMs.takeIf { it != 0L }
+                    ?.let { SystemClock.elapsedRealtime() - it },
+            )
+        ) {
+            displayModeSwitchAtMs = SystemClock.elapsedRealtime()
+            wasPlayingBeforeDisplayModeSwitch =
+                wasPlayingBeforeDisplayModeSwitch || (!isPlayerReleased && player.playWhenReady)
+        }
+    }
+
     private fun displayModeSwitchPending(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return false
         val target = activePreferredDisplayModeId ?: return false
@@ -4985,12 +5363,15 @@ class Media3VideoView(
         return try {
             val override = TrackSelectionOverride(entry.group, listOf(entry.trackIndex))
 
+            val primaryChanged = trackType == C.TRACK_TYPE_TEXT &&
+                !trackSelector.isPrimaryTrackSelected(entry.group, entry.trackIndex)
             trackSelector.parameters = trackSelector.parameters
                 .buildUpon()
                 .setTrackTypeDisabled(trackType, false)
                 .clearOverridesOfType(trackType)
                 .addOverride(override)
                 .build()
+            if (primaryChanged) secondarySubtitleOverlay.resetPrimaryCues()
 
             emitTracksChanged()
             emitState()
@@ -5020,6 +5401,11 @@ class Media3VideoView(
         val isBitmap = args?.get("isBitmapSubtitle") as? Boolean ?: false
         val externalUrl = args?.get("externalSubtitleUrl")?.toString()
 
+        rememberSourceArguments(
+            "forceSubtitlesDisabledOnStart" to false,
+            "primarySubtitleSelection" to args?.toMap(),
+            "closedCaptionTrackId" to null,
+        )
         pendingClosedCaptionId = null
         pendingSubtitleIndex = index
         pendingSubtitleCodec = codec
@@ -5039,6 +5425,7 @@ class Media3VideoView(
             selectedSubtitleIsBitmap = pendingSubtitleIsBitmap ?: false
             selectedExternalSubtitleUrl = pendingExternalSubtitleUrl?.takeIf { it.isNotBlank() }
             subtitleTrackEnabled = true
+            secondarySubtitleOverlay.setPrimaryEnabled(true)
             applyTrackSelectorForCurrentSource()
             refreshSubtitleRendererMode()
 
@@ -5058,6 +5445,11 @@ class Media3VideoView(
     private fun handleSetClosedCaptionTrack(args: Map<*, *>?) {
         val id = (args?.get("id") as? Number)?.toInt() ?: 0
 
+        rememberSourceArguments(
+            "forceSubtitlesDisabledOnStart" to false,
+            "primarySubtitleSelection" to null,
+            "closedCaptionTrackId" to id,
+        )
         pendingSubtitleIndex = null
         pendingSubtitleCodec = null
         pendingSubtitleIsExternal = null
@@ -5085,6 +5477,7 @@ class Media3VideoView(
         selectedSubtitleIsBitmap = false
         selectedExternalSubtitleUrl = null
         subtitleTrackEnabled = true
+        secondarySubtitleOverlay.setPrimaryEnabled(true)
         applyTrackSelectorForCurrentSource()
         refreshSubtitleRendererMode()
     }
@@ -5118,6 +5511,11 @@ class Media3VideoView(
     }
 
     private fun selectExternalSubtitleByUrl(url: String): Boolean {
+        val entry = findExternalSubtitle(url)?.takeIf { it.supported } ?: return false
+        return applyTrackOverride(C.TRACK_TYPE_TEXT, entry)
+    }
+
+    private fun findExternalSubtitle(url: String): TrackEntry? {
         // The configuration uri was built with Uri.parse at add time, so parse
         // the request the same way. Comparing a parsed uri to the raw string
         // misses whenever Android normalizes it, dropping us to positional
@@ -5126,7 +5524,7 @@ class Media3VideoView(
         val configIndex = externalSubtitleConfigurations.indexOfFirst {
             it.uri == target
         }
-        if (configIndex < 0) return false
+        if (configIndex < 0) return null
         val targetId = (EXTERNAL_SUBTITLE_ID_BASE + configIndex).toString()
 
         for (group in player.currentTracks.groups) {
@@ -5134,14 +5532,10 @@ class Media3VideoView(
             val mediaTrackGroup = group.mediaTrackGroup
             for (index in 0 until group.length) {
                 if (!externalFormatIdMatches(group.getTrackFormat(index).id, targetId)) continue
-                if (!group.isTrackSupported(index)) return false
-                return applyTrackOverride(
-                    C.TRACK_TYPE_TEXT,
-                    TrackEntry(mediaTrackGroup, index, supported = true),
-                )
+                return TrackEntry(mediaTrackGroup, index, supported = group.isTrackSupported(index))
             }
         }
-        return false
+        return null
     }
 
     private fun collectTracks(trackType: Int): List<TrackEntry> =
@@ -5267,7 +5661,9 @@ class Media3VideoView(
                     mapOf(
                         "index" to oneBasedIndex,
                         "label" to formatTrackLabel(format, trackType, oneBasedIndex),
-                        "selected" to group.isTrackSelected(trackIndex),
+                        "selected" to if (trackType == C.TRACK_TYPE_TEXT) {
+                            trackSelector.isPrimaryTrackSelected(group.mediaTrackGroup, trackIndex)
+                        } else group.isTrackSelected(trackIndex),
                         "language" to (format.language ?: ""),
                         "codec" to (format.codecs ?: format.sampleMimeType ?: ""),
                         "supported" to group.isTrackSupported(trackIndex),
@@ -5487,7 +5883,6 @@ class Media3VideoView(
         val runnable = object : Runnable {
             override fun run() {
                 emitState()
-                secondarySubtitleOverlay.renderAt(player.currentPosition)
                 mainHandler.postDelayed(this, 250L)
             }
         }

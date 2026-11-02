@@ -34,6 +34,15 @@ class AppLocalizationsFi extends AppLocalizations {
   String get animeMarkerSubbedAndDubbed => 'Tekstitetty/Dubattu';
 
   @override
+  String get animeMarkerSubbedShort => 'Sub';
+
+  @override
+  String get animeMarkerDubbedShort => 'Dub';
+
+  @override
+  String get animeMarkerSubbedAndDubbedShort => 'Sub/Dub';
+
+  @override
   String get animeMarkerPending => 'Käsiteltävänä';
 
   @override
@@ -575,11 +584,32 @@ class AppLocalizationsFi extends AppLocalizations {
       'Mukautetut teemat muuttavat Moonfinin ulkoasua kauttaaltaan. Valitse tyyliisi sopiva vaihtoehto.';
 
   @override
-  String get keyboardPreferSystemIme => 'Käytä järjestelmän näppäimistöä';
+  String get keyboardStyle => 'Näppäimistötyyli';
 
   @override
-  String get keyboardPreferSystemImeDescription =>
-      'Käytä oletusarvoisesti laitteesi syöttötapaa tekstin syöttämiseen';
+  String get keyboardStyleDescription =>
+      'Native-tilassa käytetään television omaa näppäimistöä. Classic on alkuperäinen Moonfin-näppäimistö. Glass on himmeä paneeli, jossa on suuremmat näppäimet. Docked-tilassa näppäimistö täyttää näytön alaosan ja näyttää kirjoittamasi tekstin näppäinten yläpuolella.';
+
+  @override
+  String get keyboardStyleNative => 'Natiivi';
+
+  @override
+  String get keyboardStyleClassic => 'Klassinen';
+
+  @override
+  String get keyboardStyleGlass => 'Lasi';
+
+  @override
+  String get keyboardStyleDocked => 'Telakoituna';
+
+  @override
+  String get keyboardSpace => 'välilyönti';
+
+  @override
+  String get keyboardHoldForAccents => 'varata aksentteja varten';
+
+  @override
+  String get keyboardClose => 'sulje';
 
   @override
   String get controller => 'Ohjain';
@@ -651,6 +681,28 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get embyConnectNetworkError =>
       'Verkkovirhe yhteyden muodostamisessa Emby Connectiin tai valittuun palvelimeen';
+
+  @override
+  String get signInWithPlex => 'Kirjaudu sisään Plexillä';
+
+  @override
+  String get plexLinkInstructions =>
+      'Siirry osoitteeseen plex.tv/link millä tahansa laitteella ja syötä tämä koodi';
+
+  @override
+  String get plexOpenLink => 'Avaa plex.tv/link';
+
+  @override
+  String get plexWaitingForApproval => 'Odotan, että hyväksyt koodin...';
+
+  @override
+  String get plexSignInWithPassword => 'Kirjaudu sisään salasanalla';
+
+  @override
+  String get plexVerificationCode => 'Vahvistuskoodi';
+
+  @override
+  String get plexNoServers => 'Tältä tililtä ei löytynyt Plex-palvelimia';
 
   @override
   String get loadingLinkedServers => 'Lataa linkitettyjä palvelimia...';
@@ -947,10 +999,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get discoverySubjects => 'Tutustu ja Löydä';
 
   @override
-  String get pickDiscoverySubjects =>
-      'Valitse Discoverissa näytettävät aihesyötteet.';
-
-  @override
   String get apply => 'Käytä';
 
   @override
@@ -961,22 +1009,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get audiobookGenres => 'Äänikirjan Genret';
-
-  @override
-  String get pickAudiobookGenres =>
-      'Valitse, mitkä genret haluat näyttää Audiobook Discover -osiossa.';
-
-  @override
-  String get discoverAudiobooks => 'Tutustu Äänikirjoihin';
-
-  @override
-  String get librivoxDescription =>
-      'LibriVoxin suosittuja julkisia nimikkeitä.';
-
-  @override
-  String titlesCount(int count) {
-    return '$count nimikkeet';
-  }
 
   @override
   String get scrollLeft => 'Vieritä vasen';
@@ -1111,10 +1143,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get discover => 'Tutustu';
-
-  @override
-  String get trendingTitlesOpenLibrary =>
-      'Open Libraryn suosittuja teoksia aiheittain.';
 
   @override
   String get noBookmarkedItems => 'Ei vielä merkittyjä kohteita';
@@ -1634,7 +1662,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get downloadSubtitlesLabel => 'Lataa tekstitykset...';
 
   @override
-  String get searchOpenSubtitlesPlugin => 'Hae OpenSubtitles-laajennuksella';
+  String get searchOpenSubtitlesPlugin => 'Hae OpenSubtitles-palvelun avulla';
 
   @override
   String get downloadSubtitles => 'Lataa tekstitykset';
@@ -2556,6 +2584,45 @@ class AppLocalizationsFi extends AppLocalizations {
       'Sarjan tallennus on ajoitettu, mutta ohjelmaoppaassa ei näy tulevia jaksoja';
 
   @override
+  String get seriesRecordingSkipsShowing =>
+      'Sarjan tallennus ohittaa tämän jakson';
+
+  @override
+  String get seriesRecordingEpisodesQuestion => 'Mitkä jaksot tulee tallentaa?';
+
+  @override
+  String get seriesRecordingAllEpisodes => 'Kaikki jaksot';
+
+  @override
+  String get seriesRecordingAllEpisodesDescription =>
+      'Jokainen esitys, uusinnat mukaan lukien';
+
+  @override
+  String get seriesRecordingNotRecordedEpisodes =>
+      'Jaksot, joita ei ole vielä tallennettu';
+
+  @override
+  String get seriesRecordingNotRecordedEpisodesDescription =>
+      'Ohittaa kirjastossasi jo olevat jaksot ja tallentaa jokaisen jakson kerran';
+
+  @override
+  String get seriesRecordingNewEpisodesOnly => 'Vain uudet jaksot';
+
+  @override
+  String get seriesRecordingNewEpisodesOnlyDescription =>
+      'Vain ensiesitykset, ei uusintoja';
+
+  @override
+  String get seriesRecordingSettings => 'Sarjan asetukset';
+
+  @override
+  String get seriesRecordingUpdated => 'Sarjan tallennustiedot päivitetty';
+
+  @override
+  String get failedToUpdateSeriesRecording =>
+      'Sarjan tallennusta ei voitu päivittää';
+
+  @override
   String get recordCurrentEpisode => 'Tallenna tämä jakso';
 
   @override
@@ -2871,7 +2938,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get savedMediaPlayFromStart => 'Toista alusta alkaen';
 
   @override
-  String get savedMediaGoToDetails => 'Siirry yksityiskohtiin';
+  String get savedMediaGoToDetails => 'Katso lisätietoja';
 
   @override
   String get savedMediaDeleteDownload => 'Poista lataus';
@@ -3233,6 +3300,17 @@ class AppLocalizationsFi extends AppLocalizations {
   String get seasonalDensityHeavy => 'Painava';
 
   @override
+  String get seasonalFollower => 'Focus Follower';
+
+  @override
+  String get seasonalFollowerDescription =>
+      'A holiday piece, like Halloween\'s planchette, follows what you select on Home';
+
+  @override
+  String get seasonalFollowerPointerDescription =>
+      'A holiday piece, like Halloween\'s planchette, replaces the mouse pointer on Home';
+
+  @override
   String get seasonalRow => 'Lomateema rivi';
 
   @override
@@ -3481,17 +3559,17 @@ class AppLocalizationsFi extends AppLocalizations {
       'Liu’uta soittimen ylä- tai alaosaa säätääksesi kirkkautta vasemmalla ja äänenvoimakkuutta oikealla';
 
   @override
-  String get invertGestureIndicators => 'Invert Gesture Indicators';
+  String get invertGestureIndicators => 'Käännä eleiden ilmaisimet';
 
   @override
   String get invertGestureIndicatorsDescription =>
-      'Place brightness and volume visual indicators on same or opposite side of screen from swipe';
+      'Sijoita kirkkauden ja äänenvoimakkuuden visuaaliset ilmaisimet näytön samalle tai vastakkaiselle puolelle pyyhkäisyn suhteen';
 
   @override
-  String get gestureIndicatorSame => 'Same';
+  String get gestureIndicatorSame => 'Sama';
 
   @override
-  String get gestureIndicatorInverted => 'Inverted';
+  String get gestureIndicatorInverted => 'Käänteinen';
 
   @override
   String get osdButtons => 'Soittimen painikkeet';
@@ -3587,7 +3665,7 @@ class AppLocalizationsFi extends AppLocalizations {
       'Luettelossa näkyvät vain ne osiot, jotka nykyisessä ”Tiedot”-näytön tyylissä voidaan näyttää. Yhden osion piilottaminen piilottaa sen kaikissa tyyleissä, joissa se esiintyy.';
 
   @override
-  String get detailSectionGroupHeader => 'Otsikko';
+  String get detailSectionGroupHeader => 'Header';
 
   @override
   String get detailSectionGroupSections => 'Osat';
@@ -3671,6 +3749,12 @@ class AppLocalizationsFi extends AppLocalizations {
   String get detailSectionSeerrStats => 'Tilastot';
 
   @override
+  String get detailSectionSeerrStreaming => 'Streemaus palvelut';
+
+  @override
+  String get seerrStreamingOn => 'Striimataan';
+
+  @override
   String get detailSectionSeerrRecommendations => 'Suositukset';
 
   @override
@@ -3693,6 +3777,13 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get detailSectionBirthplace => 'Syntymäpaikka';
+
+  @override
+  String get detailSectionPersonLinks => 'Linkit';
+
+  @override
+  String get detailSectionPersonLinksSubtitle =>
+      'IMDb, TMDB ja sosiaalinen media';
 
   @override
   String get detailSectionGuestAppearances => 'Vierailut';
@@ -4148,6 +4239,10 @@ class AppLocalizationsFi extends AppLocalizations {
       'Toissijainen tekstityskieli';
 
   @override
+  String get secondarySubtitlesEnabledSubtitle =>
+      'Näytä toinen tekstitysraita samanaikaisesti. Tekstitysvalikossa kysytään tällöin ensin, kumman raidan haluat ensisijaiseksi ja kumman toissijaiseksi.';
+
+  @override
   String get defaultToNoSubtitles => 'Oletuksena Ei tekstityksiä';
 
   @override
@@ -4158,13 +4253,16 @@ class AppLocalizationsFi extends AppLocalizations {
   String get subtitleSize => 'Tekstityksen koko';
 
   @override
-  String get primarySubtitleSlot => 'Ensisijainen';
+  String get primarySubtitleSlot => 'Ensisijainen raita';
 
   @override
-  String get secondarySubtitleSlot => 'Toissijainen';
+  String get secondarySubtitleSlot => 'Toissijainen raita';
 
   @override
-  String get secondarySubtitleTrack => 'Toissijainen tekstitysraita';
+  String get secondarySubtitleTrack => 'Toissijainen tekstitys';
+
+  @override
+  String get secondaryDelayAdjustment => 'Toissijaisen viiveen säätö';
 
   @override
   String decreaseValue(String setting) {
@@ -4497,6 +4595,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get showLibrariesInToolbar => 'Näytä Kirjastot Työkalupalkissa';
 
   @override
+  String get showLibrariesIndividually => 'Näytä kirjastot erikseen';
+
+  @override
+  String get showLibrariesIndividuallySubtitle =>
+      'Näytä kukin kirjasto omana painikkeenaan navigointipalkissa sen sijaan, että se näkyisi Kirjastot-valikossa';
+
+  @override
   String get navbarAlwaysExpanded => 'Näytä Navigointipalkin tekstit aina';
 
   @override
@@ -4682,12 +4787,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get libraryJumpToLetter => 'Siirry kirjaimeen';
 
   @override
-  String get enableFolderView => 'Ota käyttöön kansionäkymä';
-
-  @override
-  String get showFolderBrowsingOption => 'Näytä kansion selausvaihtoehto';
-
-  @override
   String get groupItemsIntoCollections => 'Ryhmittele kohteet kokoelmiin';
 
   @override
@@ -4769,6 +4868,13 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get mediaBarModeDescription =>
       'Valitse eri mediapalkkityylien välillä tai poista mediapalkki käytöstä';
+
+  @override
+  String get peekHomeRows => 'Peek Kotirivit';
+
+  @override
+  String get peekHomeRowsDescription =>
+      'Näytä ensimmäisen rivin yläpuoli mediapalkin alareunassa';
 
   @override
   String get mediaBarModeMoonfin => 'Moonfin';
@@ -4859,7 +4965,7 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get trailerCaptionsDescription =>
-      'Näytä YouTube-trailereiden tekstitykset mediapalkissa';
+      'Näytä tekstitykset YouTube-trailereissa';
 
   @override
   String get episodePreview => 'Jakson esikatselu';
@@ -4947,17 +5053,17 @@ class AppLocalizationsFi extends AppLocalizations {
   String get combineBothRows => 'Yhdistä molemmat rivit yhdeksi kotiosioon';
 
   @override
-  String get continueWatchingDefaultAction => 'Default Action';
+  String get continueWatchingDefaultAction => 'Oletustoiminto';
 
   @override
   String get continueWatchingDefaultActionDescription =>
-      'What selecting a Continue Watching or Next Up item does';
+      'Mitä tapahtuu, kun valitset ”Jatka katsomista” tai ”Seuraavaksi” -kohdan';
 
   @override
-  String get goToDetailsScreen => 'Go to Details';
+  String get goToDetailsScreen => 'Siirry lisätietoihin';
 
   @override
-  String get playImmediately => 'Play immediately';
+  String get playImmediately => 'Toista heti';
 
   @override
   String get nextUpMaxDays => 'Enimmäispäivien määrä Next Up -kohdassa';
@@ -5200,7 +5306,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get communityRating => 'Yhteisön luokitus';
 
   @override
-  String get ratings => 'Arviot';
+  String get ratings => 'Arvostelut';
 
   @override
   String get additionalRatings => 'Lisäluokitukset';
@@ -5520,10 +5626,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get featuredContentAppearance => 'Suositeltu sisältö, ulkonäkö';
-
-  @override
-  String get posterSizeImageTypeFolderView =>
-      'Julisteen koko, kuvatyyppi, kansionäkymä';
 
   @override
   String gbValue(String value) {
@@ -9535,7 +9637,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get adminMetadataImages => 'Kuvat';
 
   @override
-  String get adminMetadataFieldTitle => 'Nimi';
+  String get adminMetadataFieldTitle => 'Nimike';
 
   @override
   String get adminMetadataFieldSortTitle => 'Lajittele otsikko';
@@ -9662,7 +9764,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get adminMetadataPersonKindEngineer => 'Insinööri';
 
   @override
-  String get adminMetadataPersonKindMixer => 'Sekoita';
+  String get adminMetadataPersonKindMixer => 'Sekoitin';
 
   @override
   String get adminMetadataPersonKindRemixer => 'Remixaaja';
@@ -11963,6 +12065,14 @@ class AppLocalizationsFi extends AppLocalizations {
       'Ohita profiilin 8 muuntaminen ja muunna Dolby Vision -profiilin 7 virrat HDR10-yhteensopivaksi HEVC-muodoksi. Käytä tätä, jos muunnettuja virtoja katsottaessa kuva näyttää virheelliseltä.';
 
   @override
+  String get stripDolbyVisionHdr10PlusTitle =>
+      'Toista Dolby Vision ja HDR10+ HDR10+ -muodossa';
+
+  @override
+  String get stripDolbyVisionHdr10PlusSubtitle =>
+      'Poista Dolby Vision -kerros videoista, joissa on myös HDR10+. Ota tämä käyttöön, jos kyseiset videot toistuvat äänellä, mutta näytöllä näkyy vain musta kuva.';
+
+  @override
   String get subtitlesUseEmbeddedStyles => 'Käytä upotettuja tekstitystyyppejä';
 
   @override
@@ -11983,6 +12093,13 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get showMediaDetailsOnLibraryPageDescription =>
       'Näytä valitun kohteen tiedot kirjastosivujen yläosassa.';
+
+  @override
+  String get libraryCardTitles => 'Julisteiden alla olevat otsikot';
+
+  @override
+  String get libraryCardTitlesDescription =>
+      'Näytä kunkin teoksen nimi ja tiedot kuvan alla kirjaston ruudukossa.';
 
   @override
   String get useDetailedSubHeadings => 'Käytä yksityiskohtaisia alaotsikoita';
@@ -12270,6 +12387,60 @@ class AppLocalizationsFi extends AppLocalizations {
       'Lajittele ääni-rivit nousevaan tai laskevaan järjestykseen.';
 
   @override
+  String get sorting => 'Lajittelu';
+
+  @override
+  String get imdbRowsSorting => 'IMDb:n rivien lajittelu';
+
+  @override
+  String get imdbRowsSortingDescription =>
+      'Lajittele IMDb-rivit nimen, julkaisupäivän, arvosanan ja muiden kriteerien mukaan.';
+
+  @override
+  String get imdbRowsSortOrderDescription =>
+      'Lajittele IMDb-rivit nousevaan tai laskevaan järjestykseen.';
+
+  @override
+  String get tmdbRowsSorting => 'TMDB:n rivien lajittelu';
+
+  @override
+  String get tmdbRowsSortingDescription =>
+      'Lajittele TMDB-rivit nimen, julkaisupäivän, arvosanan ja muiden kriteerien mukaan.';
+
+  @override
+  String get tmdbRowsSortOrderDescription =>
+      'Lajittele TMDB-rivit nousevaan tai laskevaan järjestykseen.';
+
+  @override
+  String get seerrRowsSorting => 'Seerr-rivilajittelu';
+
+  @override
+  String get seerrRowsSortingDescription =>
+      'Lajittele Seerr-rivit nimen, julkaisupäivän, arvosanan ja muiden kriteerien mukaan.';
+
+  @override
+  String get seerrRowsSortOrderDescription =>
+      'Lajittele Seerr-rivit nousevaan tai laskevaan järjestykseen.';
+
+  @override
+  String get externalRowSortDefault => 'Oletus (luettelon järjestys)';
+
+  @override
+  String get externalRowSortName => 'Nimi';
+
+  @override
+  String get externalRowSortReleaseDate => 'Julkaisupäivä';
+
+  @override
+  String get externalRowSortRating => 'Arvostelu';
+
+  @override
+  String get externalRowSortPopularity => 'Suosio';
+
+  @override
+  String get externalRowSortShuffle => 'Sekoita';
+
+  @override
   String get audioPlaylists => 'Äänisoittolistat';
 
   @override
@@ -12355,6 +12526,22 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get preferSoftwareDecodersSubtitle =>
       'Käytä FFmpeg (audio) ja libgav1 (AV1) ennen laitteistodekoodeja. Poista käytöstä, jos HDMI-äänen läpivienti katkeaa.';
+
+  @override
+  String get hevcSoftwareDirectPlay =>
+      'HEVC:n suora toisto (ohjelmistopohjainen dekoodaus)';
+
+  @override
+  String get hevcSoftwareDirectPlaySubtitle =>
+      'Toista HEVC-tiedostoja jopa 1080p-tarkkuudella suoraan alkuperäisestä tiedostosta sen sijaan, että pyytäisit palvelinta koodaamaan sen uudelleen. Tämä Apple TV purkaa tiedoston ohjelmistollisesti, joten raskaat 10-bittiset tai korkean bittinopeuden tiedostot saattavat pätkiä.';
+
+  @override
+  String get av1SoftwareUhdDirectPlay =>
+      'Suora 4K AV1 -toisto (ohjelmistopohjainen dekoodaus)';
+
+  @override
+  String get av1SoftwareUhdDirectPlaySubtitle =>
+      'Toista AV1-tiedostoja yli 1080p-tarkkuudella, mukaan lukien HDR10, suoraan alkuperäisestä tiedostosta sen sijaan, että pyydät palvelinta koodaamaan sen uudelleen. Tämä laite purkaa AV1-tiedostoja ohjelmistolla, joten raskaat 4K-tiedostot tai tiedostot, joiden bittinopeus on suuri, saattavat pätkiä.';
 
   @override
   String get useExternalPlayer => 'Käytä aina ulkoista soitinta';
@@ -12585,6 +12772,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get crewContributionsSeerr => 'Työryhmän osuudet (Seerr)';
+
+  @override
+  String get personWebsite => 'Virallinen verkkosivusto';
 
   @override
   String get watchWithGroup => 'Katso ryhmän kanssa';
@@ -13064,9 +13254,9 @@ class AppLocalizationsFi extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count odottaa sinua',
-      one: '1 odottaa sinua',
-      zero: 'Ei ketään odottamassa',
+      other: '$count waiting for you',
+      one: '1 waiting for you',
+      zero: 'Nothing waiting',
     );
     return '$_temp0';
   }
@@ -13424,7 +13614,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get analyticsTopAuthors => 'Huippukirjoittajat';
 
   @override
-  String get analyticsTopContributors => 'Parhaat Avustajat';
+  String get analyticsTopContributors => 'Parhaat kirjoittajat';
 
   @override
   String analyticsLibrariesCount(int count) {
@@ -13573,9 +13763,6 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get cb7ExtractionPluginUnavailable =>
       'CB7-poistolaajennus ei ole saatavilla tällä alustalla.';
-
-  @override
-  String get closeGenrePanel => 'Sulje genre-paneeli';
 
   @override
   String get loadingShuffle => 'Ladataan satunnaistoistoa...';
@@ -14133,7 +14320,7 @@ class AppLocalizationsFi extends AppLocalizations {
       'Tämän mediaformaatin suoraa toistoa ei tueta.';
 
   @override
-  String get sortServerOrder => 'Server Order';
+  String get sortServerOrder => 'Palvelimen järjestys';
 
   @override
   String get sortAlphabetical => 'Aakkosjärjestys';
@@ -14146,6 +14333,11 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get sortCustomDragDrop => 'Mukautettu (vedä ja pudota)';
+
+  @override
+  String sortCurrent(String option) {
+    return 'Lajittele: $option';
+  }
 
   @override
   String get playlistSortOptions => 'Soittolistan järjestysasetukset';
@@ -14383,6 +14575,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get showAlphabeticalFilters => 'Näytä aakkosittain';
 
   @override
+  String get libraryFolderView => 'Kansionäkymä';
+
+  @override
   String get personalRatingStyle => 'Oma arviointyyli';
 
   @override
@@ -14407,7 +14602,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get personalRatingClear => 'Arvostelun tyhjentäminen';
 
   @override
-  String get personalRatingRated => 'Arvosana';
+  String get personalRatingRated => 'Arvostelu';
 
   @override
   String get personalRatingMine => 'Arvosteluni';
@@ -14636,6 +14831,55 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get setupTourBulletMore => 'Ja paljon muuta';
+
+  @override
+  String setupStepOf(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get setupCurrent => 'Current';
+
+  @override
+  String get setupTvHint =>
+      'Up and down to preview · OK to choose · Back twice to skip';
+
+  @override
+  String get setupNavbarTopHint => 'Tabs across the top of the screen.';
+
+  @override
+  String get setupNavbarLeftHint => 'A slim rail of icons down the left side.';
+
+  @override
+  String get setupNavbarBottomHint =>
+      'Tabs along the bottom edge, in easy reach of your thumb.';
+
+  @override
+  String get setupMediaBarMoonfinHint =>
+      'Large artwork with the title, details and overview laid over it.';
+
+  @override
+  String get setupMediaBarMakdHint => 'Large artwork led by a big title logo.';
+
+  @override
+  String get setupMediaBarBookshelfHint =>
+      'Titles shelved as book spines, with the featured one face out.';
+
+  @override
+  String get setupMediaBarGalleryHint =>
+      'The featured title opened up, with the next few lined up beside it.';
+
+  @override
+  String get setupMediaBarBannerHint =>
+      'A shorter banner above your rows, so more of them fit on screen.';
+
+  @override
+  String get setupMediaBarAyaHint =>
+      'Artwork first in a framed panel, with your rows right underneath.';
+
+  @override
+  String get setupMediaBarOffHint =>
+      'No featured area. Home opens straight onto your rows.';
 
   @override
   String get runSetupAgain => 'Suorita asennus uudelleen';
@@ -15296,7 +15540,25 @@ class AppLocalizationsFi extends AppLocalizations {
   String get homeScreenBackdrop => 'Aloitusnäytön taustakuva';
 
   @override
+  String get homeScreenBackdropFullScreen => 'Koko näyttö';
+
+  @override
+  String get homeScreenBackdropCorner => 'Kulma';
+
+  @override
+  String get homeScreenBackdropTop => 'Top';
+
+  @override
   String get detailsScreenBackdrop => 'Tietonäytön taustakuva';
+
+  @override
+  String get detailsBackdropSize => 'Taustakuvan koko';
+
+  @override
+  String get detailsBackdropFullScreen => 'Koko näyttö';
+
+  @override
+  String get detailsBackdropFit => 'Sovita';
 
   @override
   String get libraryBackdrops => 'Kirjaston taustakuvat';
@@ -15339,20 +15601,20 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String playbackInfoChannelCount(int count) {
-    return '$count channels';
+    return '$count kanavat';
   }
 
   @override
-  String get playbackInfoBurnedIn => 'Burned in by the server';
+  String get playbackInfoBurnedIn => 'Poltettu palvelimelta';
 
   @override
   String playbackInfoOriginal(String value, String original) {
-    return '$value (original $original)';
+    return '$value (alkuperäinen $original)';
   }
 
   @override
   String playbackInfoConvertedFrom(String value, String source) {
-    return '$value (converted from $source)';
+    return '$value (muunnettu lähteestä $source)';
   }
 
   @override
@@ -15361,184 +15623,594 @@ class AppLocalizationsFi extends AppLocalizations {
     String size,
     String source,
   ) {
-    return '$name ($size, converted from $source)';
+    return '$name ($size, muunnettu lähteestä $source)';
   }
 
   @override
-  String get playbackInfoNoteDirectPlay => 'Playing the original file as is.';
+  String get playbackInfoNoteDirectPlay =>
+      'Alkuperäisen tiedoston toistaminen sellaisenaan.';
 
   @override
   String get playbackInfoNoteDirectStream =>
-      'The server is repackaging the file without converting it.';
+      'Palvelin pakkaa tiedoston uudelleen muuntamatta sitä.';
 
   @override
   String get playbackInfoNoteTranscodeVideo =>
-      'The server is converting the video so this device can play it.';
+      'Palvelin muuntaa videon, jotta tämä laite voi toistaa sen.';
 
   @override
   String get playbackInfoNoteTranscodeAudio =>
-      'The server is converting the audio so this device can play it.';
+      'Palvelin muuntaa äänen, jotta tämä laite voi toistaa sen.';
 
   @override
   String get playbackInfoNoteTranscodeBoth =>
-      'The server is converting the video and audio so this device can play it.';
+      'Palvelin muuntaa videon ja äänen, jotta tämä laite voi toistaa ne.';
 
   @override
   String get playbackInfoNoteTranscodeUnknown =>
-      'The server is converting this file so this device can play it.';
+      'Palvelin muuntaa tämän tiedoston, jotta tämä laite voi toistaa sen.';
 
   @override
-  String get playbackInfoNoteOffline => 'Playing a downloaded copy.';
+  String get playbackInfoNoteOffline => 'Toistaa ladattua kopiota.';
 
   @override
-  String get playbackInfoWhyForced => 'Transcoding is forced in settings';
+  String get playbackInfoWhyForced => 'Transkoodaus pakotetaan asetuksissa';
 
   @override
-  String get playbackInfoWhyBitrate =>
-      'The bitrate is above the streaming limit';
+  String get playbackInfoWhyBitrate => 'Bittinopeus ylittää suoratoistorajan';
 
   @override
   String get playbackInfoWhyContainer =>
-      'This device can\'t play this file type';
+      'Tämä laite ei voi toistaa tätä tiedostotyyppiä';
 
   @override
-  String get playbackInfoWhyVideo =>
-      'This device can\'t play this video format';
+  String get playbackInfoWhyVideo => 'Tämä laite ei tue tätä videomuotoa';
 
   @override
-  String get playbackInfoWhyHdr => 'This device can\'t display this HDR format';
+  String get playbackInfoWhyHdr =>
+      'Tämä laite ei tue tämän HDR-muodon näyttämistä';
 
   @override
-  String get playbackInfoWhyAudio =>
-      'This device can\'t play this audio format';
+  String get playbackInfoWhyAudio => 'Tämä laite ei tue tätä äänimuotoa';
 
   @override
-  String get playbackInfoWhySubtitles =>
-      'Subtitles are being burned into the video';
+  String get playbackInfoWhySubtitles => 'Tekstitykset poltetaan videoon';
 
   @override
-  String get playbackInfoWhyOther => 'The file couldn\'t be played directly';
+  String get playbackInfoWhyOther => 'Tiedostoa ei voitu toistaa suoraan';
 
   @override
   String playbackInfoWhyBitrateLimit(String bitrate, String limit) {
-    return '$bitrate is above the $limit streaming limit';
+    return '$bitrate ylittää $limit suoratoistorajan';
   }
 
   @override
   String playbackInfoWhyContainerName(String container) {
-    return 'This device can\'t open $container files';
+    return 'Tämä laite ei voi avata $container-tiedostoja';
   }
 
   @override
   String playbackInfoWhyVideoCodec(String codec) {
-    return 'This device can\'t play $codec video';
+    return 'Tämä laite ei voi toistaa $codec -muotoisia videoita';
   }
 
   @override
   String playbackInfoWhyVideoProfile(String codec, String profile) {
-    return 'This device can\'t play $codec $profile video';
+    return 'Tämä laite ei voi toistaa $codec $profile -muotoista videota';
   }
 
   @override
   String playbackInfoWhyVideoLevel(String codec, String level) {
-    return 'This device can\'t play $codec level $level video';
+    return 'Tämä laite ei voi toistaa $codec -koodekilla tallennettua $level -tason videota';
   }
 
   @override
   String playbackInfoWhyVideoBitDepth(int bits) {
-    return 'This device can\'t play $bits-bit video';
+    return 'Tämä laite ei voi toistaa $bits-bittistä videota';
   }
 
   @override
   String playbackInfoWhyVideoResolution(String resolution) {
-    return 'This device can\'t play $resolution video';
+    return 'Tämä laite ei voi toistaa $resolution -videota';
   }
 
   @override
   String playbackInfoWhyVideoFrameRate(String fps) {
-    return 'This device can\'t play $fps fps video';
+    return 'Tämä laite ei voi toistaa $fps fps:n videota';
   }
 
   @override
   String get playbackInfoWhyInterlaced =>
-      'This device can\'t play interlaced video';
+      'Tämä laite ei tue lomitettua videota';
 
   @override
   String get playbackInfoWhyAnamorphic =>
-      'This device can\'t play anamorphic video';
+      'Tämä laite ei tue anamorfisen videon toistoa';
 
   @override
   String playbackInfoWhyHdrName(String range) {
-    return 'This device can\'t display $range';
+    return 'Tämä laite ei voi näyttää $range';
   }
 
   @override
   String playbackInfoWhyAudioCodec(String format) {
-    return 'This device can\'t play $format audio';
+    return 'Tämä laite ei voi toistaa $format -muotoista ääntä';
   }
 
   @override
   String playbackInfoWhyAudioProfile(String fullFormat) {
-    return 'This device can\'t play $fullFormat';
+    return 'Tämä laite ei voi toistaa $fullFormat';
   }
 
   @override
   String playbackInfoWhyAudioChannels(String channels) {
-    return 'This device can\'t play $channels audio';
+    return 'Tämä laite ei voi toistaa $channels ääniä';
   }
 
   @override
   String playbackInfoWhyAudioSampleRate(String rate) {
-    return 'This device can\'t play $rate kHz audio';
+    return 'Tämä laite ei tue $rate kHz:n äänen toistoa';
   }
 
   @override
   String playbackInfoWhyAudioBitDepth(int bits) {
-    return 'This device can\'t play $bits-bit audio';
+    return 'Tämä laite ei tue $bits-bittistä ääntä';
   }
 
   @override
   String get playbackInfoWhyAudioExternal =>
-      'The audio track is in a separate file';
+      'Ääniraita on erillisessä tiedostossa';
 
   @override
   String get playbackInfoWhySecondaryAudio =>
-      'This device can only play the first audio track';
+      'Tämä laite voi toistaa vain ensimmäisen ääniraidan';
 
   @override
   String playbackInfoWhySubtitleFormat(String format) {
-    return '$format subtitles are being burned into the video';
+    return '$format tekstitykset poltetaan videoon';
   }
 
   @override
-  String get playbackInfoDroppedFrames => 'Dropped Frames';
+  String get playbackInfoDroppedFrames => 'Hylätyt kehykset';
 
   @override
-  String get playFromServer => 'Play from Server';
+  String get playFromServer => 'Toista palvelimelta';
 
   @override
-  String get settingsApplePlayerUi => 'Video player';
+  String get settingsApplePlayerUi => 'Videosoitin';
 
   @override
   String get settingsApplePlayerUiDescription =>
-      'The native Apple style player has no casting, swipe gestures, orientation lock, audio delay or PiP button';
+      'Applen omassa soittimessa ei ole suoratoistotoimintoa, äänen viivettä eikä PiP-painiketta, ja sen kiertolukitus toimii vain Live TV -tilassa';
 
   @override
-  String get settingsApplePlayerUiStandard => 'Standard';
+  String get settingsApplePlayerUiStandard => 'Standardi';
 
   @override
-  String get settingsApplePlayerUiNative => 'Native Apple style';
+  String get settingsApplePlayerUiNative => 'Applen alkuperäinen tyyli';
 
   @override
-  String get playerTransportPosition => 'Play buttons';
+  String get playerTransportPosition => 'Toistopainikkeet';
 
   @override
   String get playerTransportPositionDescription =>
-      'Show play, skip and seek in the middle of the video or docked in the bottom bar';
+      'Näytä toisto-, ohitus- ja hakutoiminnot videon keskellä tai alareunan palkissa';
 
   @override
-  String get playerTransportOnScreen => 'On screen';
+  String get playerTransportOnScreen => 'Näytöllä';
 
   @override
-  String get playerTransportDocked => 'Docked';
+  String get playerTransportDocked => 'Telakoituna';
+
+  @override
+  String get incompleteRecording => 'Keskeneräinen';
+
+  @override
+  String incompleteRecordingMinutes(int recorded, int expected) {
+    return '$recorded of $expected min';
+  }
+
+  @override
+  String completeShowingScheduled(String dateTime) {
+    return 'Esitys on ohjelmassa $dateTime';
+  }
+
+  @override
+  String completeCopyRecorded(String dateTime) {
+    return 'Kopio tallennettu kokonaisuudessaan $dateTime';
+  }
+
+  @override
+  String get noCompleteShowingFound => 'Täydellisiä tuloksia ei löytynyt';
+
+  @override
+  String get keepAsComplete => 'Säilytä mahdollisimman täydellisenä';
+
+  @override
+  String get keptAsComplete => 'Merkitty valmiiksi';
+
+  @override
+  String get unableToKeepAsComplete => 'Ei voi merkitä valmiiksi';
+
+  @override
+  String recordPromptTitle(String name) {
+    return 'Tallennus $name';
+  }
+
+  @override
+  String recordPromptStarted(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other:
+          'Tämä esitys alkoi $minutes muutama minuutti sitten, joten tallenteesta jää alku pois.',
+      one: 'Tämä esitys alkoi minuutti sitten, joten tallenteesta jää alku pois.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordPromptAlsoRecordLater =>
+      'Tallennetaanko myös tuleva esitys, jotta tallenne olisi täydellinen?';
+
+  @override
+  String get recordPromptSearchLater =>
+      'Kokoa myös tulevat esitykset automaattisesti, kun niitä löytyy, jotta tallenne olisi täydellinen?';
+
+  @override
+  String get recordPromptNow => 'Nyt';
+
+  @override
+  String get recordPromptLater => 'Tuleva esitys';
+
+  @override
+  String recordPromptAired(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes min on jo esitetty',
+      one: '1 min already aired',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get recordPromptUncertainMatch =>
+      'Hakutulokset perustuvat ainoastaan otsikkoon ja kuvaukseen. Tarkista, että kyseessä on sama ohjelma.';
+
+  @override
+  String get recordPromptDescriptionsDiffer =>
+      'Kuvaukset eroavat toisistaan, joten kyseessä saattaa olla eri ohjelma.';
+
+  @override
+  String recordPromptSameEpisode(int season, int episode) {
+    return 'Sama jakso (S${season}E$episode)';
+  }
+
+  @override
+  String get recordPromptAlreadyScheduled => 'On jo asetettu tallennukseen';
+
+  @override
+  String get recordPromptTomorrow => 'Huomenna';
+
+  @override
+  String get recordNowOnly => 'Tallenna vain kerran';
+
+  @override
+  String recordNowAnd(String when) {
+    return 'Tallenna nyt ja $when';
+  }
+
+  @override
+  String get recordNowAndLater => 'Tallennus nyt ja tulevat esitykset';
+
+  @override
+  String recordOnlyLater(String when) {
+    return 'Tallenna $when ainoastaan';
+  }
+
+  @override
+  String get recordLaterShowingOnly => 'Näytä vain tulevat tallenteet';
+
+  @override
+  String get laterShowingOnlyRequested => 'Tuleva esitys tallennetaan.';
+
+  @override
+  String get unableToRequestLaterShowingOnly =>
+      'Osoitusta ei voitu pyytää, joten mitään ei tallenneta.';
+
+  @override
+  String get laterShowingRequested =>
+      'Tallennus on alkanut. Myöhempi esitys tallennetaan myös.';
+
+  @override
+  String get unableToRequestLaterShowing =>
+      'Tallennus alkoi, mutta myöhempää esitysaikaa ei voitu pyytää.';
+
+  @override
+  String trailerCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count trailers',
+      one: '1 trailer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trailerNumber(int number) {
+    return 'Traileri $number';
+  }
+
+  @override
+  String get subtitled => 'Tekstitetty';
+
+  @override
+  String get rommAccount => 'RomM-tili';
+
+  @override
+  String get rommAccountIntro =>
+      'Yhdistä RomM-tilisi, jotta voit pelata omasta RomM-kirjastostasi ja tallentaa pelitilanteesi RomM:ään.';
+
+  @override
+  String get rommLinkAccount => 'Yhdistä RomM-tili';
+
+  @override
+  String get rommLinkInstructions =>
+      'Kirjaudu sisään RomM:ään ja syötä tämä koodi liittääksesi tilisi.';
+
+  @override
+  String rommLinkScanOrVisit(String url) {
+    return 'Skannaa QR-koodi puhelimellasi tai siirry osoitteeseen $url';
+  }
+
+  @override
+  String get rommOpen => 'Avaa RomM';
+
+  @override
+  String get rommWaitingForApproval =>
+      'Odotan, että hyväksyt koodin RomM:ssä...';
+
+  @override
+  String rommLinkedAs(String username) {
+    return 'Liitetty nimellä $username';
+  }
+
+  @override
+  String get rommLinked => 'RomM-tilisi on linkitetty.';
+
+  @override
+  String get rommUnlinkNote =>
+      'Linkityksen poistaminen estää Moonfinia käyttämästä RomM-avainta. Avain säilyy RomM:ssä, kunnes poistat sen sieltä API-tunnisteiden joukosta.';
+
+  @override
+  String get rommUnlink => 'Poista linkki';
+
+  @override
+  String get rommLinkExpired =>
+      'Koodi vanhentui ennen kuin se ehdittiin hyväksyä. Napsauta linkkiä uudelleen saadaksesi uuden koodin.';
+
+  @override
+  String get rommLinkDenied => 'Linkki hylättiin RomM:ssä.';
+
+  @override
+  String get rommUnreachable =>
+      'Moonfin ei saanut yhteyttä RomM:ään. Yritä uudelleen hetken kuluttua.';
+
+  @override
+  String get rommNotAvailable => 'Tällä palvelimella ei ole RomM-kirjastoa.';
+
+  @override
+  String get rommAccountLoadFailed => 'RomM-tiliäsi ei voitu ladata.';
+
+  @override
+  String get reviews => 'Arvostelut';
+
+  @override
+  String get detailSectionReviews => 'Arvostelut';
+
+  @override
+  String spotlightReviewsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reviews',
+      one: '1 review',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get readOnTmdb => 'Lue lisää TMDB:stä';
+
+  @override
+  String get addServerButtonSubtitle =>
+      'Osoitteen perusteella tai Plex- tai Emby Connect -tilin avulla';
+
+  @override
+  String get addServerChooseHow => 'Valitse, miten haluat muodostaa yhteyden.';
+
+  @override
+  String get addServerAddressChoice =>
+      'Jellyfin tai Emby verkossasi tai verkossa';
+
+  @override
+  String get addServerPlexChoice => 'Etsi palvelimet Plex-tilisi avulla';
+
+  @override
+  String get addServerAddressHelp =>
+      'Sama osoite, jonka avaisit selaimessa, portti mukaan lukien.';
+
+  @override
+  String get addServerDetectNote =>
+      'Toimii Jellyfinin ja Embyn kanssa. Plex-osoite avaa Plexin kirjautumissivun.';
+
+  @override
+  String addServerChecking(String address) {
+    return 'Tarkistaminen $address';
+  }
+
+  @override
+  String get addServerUnreachableDetail =>
+      'Tarkista osoite ja portti sekä se, että palvelin on käynnissä.';
+
+  @override
+  String get addServerFound => 'Palvelin löytyi';
+
+  @override
+  String get addServerFoundNote => 'Jatka valitsemalla, kuka kirjautuu sisään.';
+
+  @override
+  String get addServerUseDifferentAddress => 'Käytä toista osoitetta';
+
+  @override
+  String musicArtistCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count artists',
+      one: '1 artist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String musicSongCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String musicPlaylistCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count playlists',
+      one: '1 playlist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String musicPlayCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count plays',
+      one: '1 play',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get allArtists => 'Kaikki Artistit';
+
+  @override
+  String get libraryZToA => 'Z:sta A:han';
+
+  @override
+  String get musicSortYear => 'Vuosi';
+
+  @override
+  String get musicFilter => 'Suodatin';
+
+  @override
+  String get musicGenreFilterTitle => 'Suodata genren mukaan';
+
+  @override
+  String get openAlbum => 'Avaa albumi';
+
+  @override
+  String get openPlaylist => 'Avaa soittolista';
+
+  @override
+  String get allSongsAToZ => 'Kaikki kappaleet A:sta Z:aan';
+
+  @override
+  String get musicMix => 'Mix';
+
+  @override
+  String get musicMixEverything => 'Kaikki';
+
+  @override
+  String get musicMixEverythingSubtitle =>
+      '300 kappaletta satunnaisjärjestyksessä';
+
+  @override
+  String get mostPlayed => 'Eniten soitetut';
+
+  @override
+  String get musicMixMostPlayedSubtitle => 'Oma top 100';
+
+  @override
+  String get musicMixFreshArrivals => 'Uutuudet';
+
+  @override
+  String get musicMixFreshArrivalsSubtitle => '100 uusinta kappaletta';
+
+  @override
+  String get musicMixRediscover => 'Löydä uudelleen';
+
+  @override
+  String get musicMixRediscoverSubtitle =>
+      'Suosikit, joita et ole pelannut viime aikoina';
+
+  @override
+  String get musicSortMostAlbums => 'Eniten albumeita';
+
+  @override
+  String bookSeriesPosition(int index, int total) {
+    return 'Kirja $index / $total';
+  }
+
+  @override
+  String bookFavoriteCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count favorites',
+      one: '1 favorite',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get bookSortZToA => 'Z:sta A:han';
+
+  @override
+  String get bookSortMostTitles => 'Eniten nimikkeitä';
+
+  @override
+  String get bookSurpriseMe => 'Yllätä minut';
+
+  @override
+  String get bookShuffleAudiobooks => 'Äänikirjojen satunnainen toisto';
+
+  @override
+  String get bookStartReading => 'Aloita lukeminen';
+
+  @override
+  String get bookOtherBooks => 'Muita kirjoja';
+
+  @override
+  String get bookDiscoverSearchBooks => 'Hae Open Librarysta';
+
+  @override
+  String get bookDiscoverSearchAudiobooks => 'Hae LibriVoxista';
+
+  @override
+  String get bookDiscoverFeatured => 'Esittelyssä';
+
+  @override
+  String get bookReaderControlsAutoHide =>
+      'Ohjaimet piiloutuvat automaattisesti';
+
+  @override
+  String get bookReaderControlsStayVisible => 'Ohjaimet pysyvät näkyvissä';
 }

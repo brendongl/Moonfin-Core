@@ -184,6 +184,22 @@ class _LibrariesCategoryScreen extends StatelessWidget {
                 ),
               if (SipflixSettingsMode.advanced)
                 SwitchPreferenceTile(
+                  preference: UserPreferences.libraryCardTitles,
+                  title: l10n.libraryCardTitles,
+                  subtitle: l10n.libraryCardTitlesDescription,
+                  icon: Icons.title,
+                  onChanged: _pushPersonalizationSync,
+                ),
+              if (SipflixSettingsMode.advanced)
+                SwitchPreferenceTile(
+                  preference: UserPreferences.hideBackdropsInLibraries,
+                  title: l10n.libraryBackdrops,
+                  icon: Icons.photo,
+                  inverted: true,
+                  onChanged: _pushPersonalizationSync,
+                ),
+              if (SipflixSettingsMode.advanced)
+                SwitchPreferenceTile(
                   preference: UserPreferences.useDetailedSubHeadings,
                   title: l10n.useDetailedSubHeadings,
                   subtitle: l10n.useDetailedSubHeadingsDescription,

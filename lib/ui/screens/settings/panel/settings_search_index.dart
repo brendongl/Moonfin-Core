@@ -529,10 +529,18 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     ),
     if (PlatformDetection.isTV)
       general.leaf(
-        'pref_prefer_system_ime_keyboard',
-        l10n.keyboardPreferSystemIme,
-        subtitle: l10n.keyboardPreferSystemImeDescription,
-        keywords: ['keyboard', 'input'],
+        'pref_keyboard_style',
+        l10n.keyboardStyle,
+        subtitle: l10n.keyboardStyleDescription,
+        keywords: [
+          'keyboard',
+          'input',
+          'native',
+          'system',
+          'classic',
+          'glass',
+          'docked',
+        ],
       ),
     if (PlatformDetection.isAppleTV)
       general.leaf(
@@ -608,21 +616,6 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       keywords: ['size', 'zoom', 'scaling'],
     ),
     style.leaf(
-      'pref_show_home_backdrop',
-      l10n.homeScreenBackdrop,
-      keywords: ['background images'],
-    ),
-    style.leaf(
-      'pref_show_details_backdrop',
-      l10n.detailsScreenBackdrop,
-      keywords: ['background images'],
-    ),
-    style.leaf(
-      'pref_hide_backdrops_in_libraries',
-      l10n.libraryBackdrops,
-      keywords: ['background images', 'browsing'],
-    ),
-    style.leaf(
       'pref_oled_mode',
       l10n.oledMode,
       subtitle: l10n.oledModeSubtitle,
@@ -662,11 +655,24 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     ],
 
     details.screen(keywords: ['movie page', 'show page', 'item page']),
+    details.leaf('pref_detail_screen_style', l10n.detailScreenStyle, keywords: [
+      'classic',
+      'modern',
+      'spotlight',
+      'nouveau',
+      'minimalist',
+    ]),
     details.leaf(
-      'pref_detail_screen_style',
-      l10n.detailScreenStyle,
-      keywords: ['classic', 'modern', 'spotlight', 'nouveau', 'minimalist'],
+      'pref_show_details_backdrop',
+      l10n.detailsScreenBackdrop,
+      keywords: ['background images'],
     ),
+    if (PlatformDetection.useMobileUi)
+      details.leaf(
+        'pref_details_backdrop_size',
+        l10n.detailsBackdropSize,
+        keywords: ['fit', 'zoom', 'crop'],
+      ),
     details.leaf('detailsBackgroundBlurAmount', l10n.detailsBackgroundBlur),
     details.leaf(
       'pref_detail_expanded_tabs',
@@ -684,6 +690,12 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       l10n.openTrailersExternally,
       subtitle: l10n.openTrailersExternallySubtitle,
       keywords: ['youtube', 'trailer', 'external app'],
+    ),
+    details.leaf(
+      'mediaBarTrailerCaptions',
+      l10n.trailerCaptions,
+      subtitle: l10n.trailerCaptionsDescription,
+      keywords: ['subtitles'],
     ),
     details.leaf(
       'pref_hide_details_media_description',
@@ -741,52 +753,52 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       subtitle: l10n.loopThemeMusicSubtitle,
       keywords: ['repeat'],
     ),
-    detailButtons.screen(
-      keywords: [
-        'action buttons',
-        'hide',
-        'reorder',
-        'shuffle',
-        'trailer',
-        'favorite',
-        'playlist',
-      ],
-    ),
-    detailMetadata.screen(
-      keywords: [
-        'metadata',
-        'release date',
-        'upcoming',
-        'air date',
-        'year',
-        'parental rating',
-        'runtime',
-        'seasons',
-        'status',
-        'genres',
-        'reorder',
-      ],
-    ),
-    detailSections.screen(
-      keywords: [
-        'sections',
-        'hide',
-        'logo',
-        'tagline',
-        'cast',
-        'crew',
-        'studios',
-        'chapters',
-        'extras',
-        'collections',
-        'similar',
-        'more like this',
-        'episodes',
-        'media info',
-        'recommendations',
-        'biography',
-      ],
-    ),
+    detailButtons.screen(keywords: [
+      'action buttons',
+      'hide',
+      'reorder',
+      'shuffle',
+      'trailer',
+      'favorite',
+      'playlist',
+    ]),
+    detailMetadata.screen(keywords: [
+      'metadata',
+      'release date',
+      'upcoming',
+      'air date',
+      'year',
+      'parental rating',
+      'runtime',
+      'seasons',
+      'status',
+      'genres',
+      'seerr',
+      'reorder',
+    ]),
+    detailSections.screen(keywords: [
+      'sections',
+      'hide',
+      'logo',
+      'tagline',
+      'cast',
+      'crew',
+      'studios',
+      'chapters',
+      'extras',
+      'collections',
+      'similar',
+      'more like this',
+      'episodes',
+      'media info',
+      'seerr',
+      'recommendations',
+      'reviews',
+      'streaming',
+      'biography',
+      'links',
+      'social media',
+    ]),
 
     navigation.screen(keywords: ['navbar', 'toolbar', 'sidebar']),
     navigation.leaf(
@@ -843,6 +855,11 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       subtitle: l10n.settingsShowLibrariesButtonInNavigation,
     ),
     navigation.leaf(
+      'pref_show_libraries_individually',
+      l10n.showLibrariesIndividually,
+      subtitle: l10n.showLibrariesIndividuallySubtitle,
+    ),
+    navigation.leaf(
       'pref_show_syncplay_button',
       l10n.settingsSyncplayButton,
       subtitle: l10n.settingsSyncplayButtonSubtitle,
@@ -852,12 +869,6 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       l10n.navbarAlwaysExpanded,
       subtitle: l10n.settingsAlwaysExpandNavbarLabels,
       keywords: ['labels'],
-    ),
-    navigation.leaf(
-      'enable_folder_view',
-      l10n.enableFolderView,
-      subtitle: l10n.showFolderBrowsingOption,
-      keywords: ['directories'],
     ),
     if (seerrAvailable)
       navigation.leaf(
@@ -939,15 +950,21 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         subtitle: l10n.showTitleMetadataOnHomeRows,
       ),
     home.leaf(
+      'pref_show_home_backdrop',
+      l10n.homeScreenBackdrop,
+      keywords: ['background images'],
+    ),
+    home.leaf(
       'pref_hide_home_media_description',
       l10n.hideHomeMediaDescription,
       subtitle: l10n.hideHomeMediaDescriptionSubtitle,
       keywords: ['spoiler', 'description', 'overview'],
     ),
     home.leaf(
-      'episodePreviewEnabled',
+      'mediaPreviewMode',
       l10n.mediaPreview,
       subtitle: l10n.mediaPreviewDescription,
+      keywords: ['trailer'],
     ),
     home.leaf(
       'previewAudioEnabled',
@@ -967,6 +984,37 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       keywords: ['spacing', 'gap'],
     ),
     home.leaf('poster_size', l10n.cardSize, keywords: ['poster size']),
+    home.leaf(
+      'homeRowsEnableAdditionalRatings',
+      l10n.additionalRatings,
+      subtitle: l10n.showMdbListAndTmdbRatings,
+      keywords: ['imdb', 'rotten tomatoes'],
+      header: l10n.ratings,
+    ),
+    home.leaf(
+      'homeRowsEnabledRatings',
+      l10n.ratingSources,
+      subtitle: l10n.ratingSourcesDescription,
+      header: l10n.ratings,
+    ),
+    home.leaf(
+      'homeRowsEnableEpisodeRatings',
+      l10n.episodeRatings,
+      subtitle: l10n.showRatingsOnEpisodes,
+      header: l10n.ratings,
+    ),
+    home.leaf(
+      'homeRowsShowRatingLabels',
+      l10n.ratingLabels,
+      subtitle: l10n.showLabelsNextToIcons,
+      header: l10n.ratings,
+    ),
+    home.leaf(
+      'homeRowsShowRatingBadges',
+      l10n.ratingBadges,
+      subtitle: l10n.showDecorativeBadges,
+      header: l10n.ratings,
+    ),
     if (PlatformDetection.isAppleTV)
       home.leaf(
         'pref_top_shelf_content',
@@ -1075,6 +1123,8 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
     ],
     if (pluginAvailable) ...[
       imdbLists.screen(keywords: ['top 250', 'popular', 'charts']),
+      imdbLists.leaf('imdb_rows_sort_by', l10n.imdbRowsSorting),
+      imdbLists.leaf('imdb_rows_sort_order', l10n.sortOrder),
       imdbLists.leaf('imdb_top_250_movies_enabled', l10n.imdbTop250Movies),
       imdbLists.leaf('imdb_top_250_tv_shows_enabled', l10n.imdbTop250TvShows),
       imdbLists.leaf(
@@ -1095,6 +1145,8 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       ),
       if (tmdbAvailable) ...[
         tmdbLists.screen(keywords: ['popular', 'top rated', 'trending']),
+        tmdbLists.leaf('tmdb_rows_sort_by', l10n.tmdbRowsSorting),
+        tmdbLists.leaf('tmdb_rows_sort_order', l10n.sortOrder),
         tmdbLists.leaf('tmdb_popular_movies_enabled', 'Popular Movies'),
         tmdbLists.leaf('tmdb_top_rated_movies_enabled', 'Top Rated Movies'),
         tmdbLists.leaf('tmdb_now_playing_movies_enabled', 'Now Playing Movies'),
@@ -1167,9 +1219,9 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
           'Show Release Date on Home Screen',
           header: 'Sonarr',
         ),
-        seerrLists.screen(
-          keywords: ['discovery rows', 'watchlist', 'trending'],
-        ),
+        seerrLists.screen(keywords: ['discovery rows', 'watchlist', 'trending']),
+        seerrLists.leaf('seerr_rows_sort_by', l10n.seerrRowsSorting),
+        seerrLists.leaf('seerr_rows_sort_order', l10n.sortOrder),
       ],
       customRows.screen(keywords: ['letterboxd', 'mdblist', 'tmdb', 'custom']),
     ],
@@ -1219,6 +1271,17 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       subtitle: l10n.showMediaDetailsOnLibraryPageDescription,
     ),
     libraries.leaf(
+      'pref_library_card_titles',
+      l10n.libraryCardTitles,
+      subtitle: l10n.libraryCardTitlesDescription,
+      keywords: ['card text', 'names'],
+    ),
+    libraries.leaf(
+      'pref_hide_backdrops_in_libraries',
+      l10n.libraryBackdrops,
+      keywords: ['background images', 'browsing'],
+    ),
+    libraries.leaf(
       'pref_use_detailed_sub_headings',
       l10n.useDetailedSubHeadings,
       subtitle: l10n.useDetailedSubHeadingsDescription,
@@ -1226,17 +1289,49 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
 
     mediaBar.screen(keywords: ['featured', 'carousel', 'banner', 'hero']),
     mediaBar.leaf('mediaBarMode', l10n.mediaBarMode),
-    mediaBar.leaf(
-      'mediaBarContentType',
-      l10n.contentType,
-      keywords: ['movies', 'shows'],
-    ),
-    mediaBar.leaf(
-      'mediaBarSourceType',
-      l10n.mediaBarSourceType,
-      keywords: ['random', 'recently added', 'recently released', 'newest'],
-    ),
+    mediaBar.leaf('mediaBarContentType', l10n.contentType, keywords: [
+      'movies',
+      'shows',
+    ]),
+    mediaBar.leaf('mediaBarSourceType', l10n.mediaBarSourceType, keywords: [
+      'random',
+      'recently added',
+      'recently released',
+      'newest',
+    ]),
+    if (!PlatformDetection.useMobileUi)
+      mediaBar.leaf(
+        'mediaBarRowPeek',
+        l10n.peekHomeRows,
+        subtitle: l10n.peekHomeRowsDescription,
+        keywords: ['peek', 'first row'],
+      ),
     mediaBar.leaf('mediaBarItemCount', l10n.itemCount),
+    mediaBar.leaf(
+      'mediaBarEnableAdditionalRatings',
+      l10n.additionalRatings,
+      subtitle: l10n.showMdbListAndTmdbRatings,
+      keywords: ['imdb', 'rotten tomatoes'],
+      header: l10n.ratings,
+    ),
+    mediaBar.leaf(
+      'mediaBarEnabledRatings',
+      l10n.ratingSources,
+      subtitle: l10n.ratingSourcesDescription,
+      header: l10n.ratings,
+    ),
+    mediaBar.leaf(
+      'mediaBarShowRatingLabels',
+      l10n.ratingLabels,
+      subtitle: l10n.showLabelsNextToIcons,
+      header: l10n.ratings,
+    ),
+    mediaBar.leaf(
+      'mediaBarShowRatingBadges',
+      l10n.ratingBadges,
+      subtitle: l10n.showDecorativeBadges,
+      header: l10n.ratings,
+    ),
     mediaBar.leaf('mediaBarLibraryIds', l10n.sourceLibraries),
     mediaBar.leaf('mediaBarCollectionIds', l10n.sourceCollections),
     mediaBar.leaf('mediaBarExcludedGenres', l10n.excludedGenres),
@@ -1292,8 +1387,23 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       l10n.seasonalDensity,
       keywords: ['particles', 'amount', 'light', 'heavy'],
     ),
-    loadingAnimation.screen(
-      keywords: ['spinner', 'runner', 'moon', 'logo', 'loading'],
+    if (PlatformDetection.isTV || PlatformDetection.isDesktop)
+      seasonal.leaf(
+        'seasonalFollower',
+        l10n.seasonalFollower,
+        subtitle: PlatformDetection.isTV
+            ? l10n.seasonalFollowerDescription
+            : l10n.seasonalFollowerPointerDescription,
+        keywords: ['planchette', 'cursor', 'pointer', 'mouse'],
+      ),
+    loadingAnimation.screen(keywords: ['spinner', 'runner', 'moon', 'logo', 'loading']),
+    loadingAnimation.leaf(
+      'loadingAnimationImage',
+      l10n.loadingAnimationImage,
+    ),
+    loadingAnimation.leaf(
+      'loadingAnimationSize',
+      l10n.loadingAnimationSize,
     ),
     loadingAnimation.leaf('loadingAnimationImage', l10n.loadingAnimationImage),
     loadingAnimation.leaf('loadingAnimationSize', l10n.loadingAnimationSize),
@@ -1309,6 +1419,21 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
 
     playback.screen(keywords: ['video', 'audio', 'subtitles', 'player']),
     video.screen(keywords: ['player', 'playback']),
+    if (PlatformDetection.isAndroid)
+      video.leaf(
+        'playback_engine_preference',
+        l10n.settingsPlaybackEngineAndroidTv,
+        keywords: ['exoplayer', 'mpv', 'media3', 'engine'],
+      ),
+    if (offersApplePlayerChoice)
+      video.leaf(
+        'pref_apple_player_ui',
+        l10n.settingsApplePlayerUi,
+        subtitle: PlatformDetection.isAppleTV
+            ? null
+            : l10n.settingsApplePlayerUiDescription,
+        keywords: ['native player', 'apple tv player', 'player'],
+      ),
     video.leaf(
       'showDescriptionOnPause',
       l10n.showDescriptionOnPause,
@@ -1481,25 +1606,26 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       subtitle: l10n.settingsLiveTvDirectSubtitle,
       keywords: ['live tv'],
     ),
-    if (PlatformDetection.isAndroid)
-      quality.leaf(
-        'playback_engine_preference',
-        l10n.settingsPlaybackEngineAndroidTv,
-        keywords: ['exoplayer', 'mpv', 'media3', 'engine'],
-      ),
-    if (PlatformDetection.isIOS)
-      quality.leaf(
-        'pref_apple_player_ui',
-        l10n.settingsApplePlayerUi,
-        subtitle: l10n.settingsApplePlayerUiDescription,
-        keywords: ['native player', 'apple tv player', 'player'],
-      ),
     if (!PlatformDetection.isWeb && !PlatformDetection.isAppleTV)
       quality.leaf(
         'hardware_decoding',
         l10n.hardwareDecoding,
         subtitle: l10n.hardwareDecodingSubtitle,
         keywords: ['gpu', 'acceleration'],
+      ),
+    if (PlatformDetection.offersHevcSoftwareDecode)
+      quality.leaf(
+        'hevc_software_direct_play',
+        l10n.hevcSoftwareDirectPlay,
+        subtitle: l10n.hevcSoftwareDirectPlaySubtitle,
+        keywords: ['hevc', 'h265', 'x265', 'software decode'],
+      ),
+    if (PlatformDetection.offersAv1SoftwareUhd)
+      quality.leaf(
+        'av1_software_uhd_direct_play',
+        l10n.av1SoftwareUhdDirectPlay,
+        subtitle: l10n.av1SoftwareUhdDirectPlaySubtitle,
+        keywords: ['av1', '4k', 'uhd', 'software decode'],
       ),
     if (PlatformDetection.isAndroid && PlatformDetection.isTV) ...[
       quality.leaf(
@@ -1645,11 +1771,16 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
       l10n.subtitleDownloadLanguages,
       keywords: ['download', 'opensubtitles'],
     ),
-    if (PlatformDetection.isAndroid)
-      subtitles.leaf(
-        'pref_secondary_subtitle_language',
-        l10n.preferredSecondarySubtitleLanguage,
-      ),
+    subtitles.leaf(
+      'pref_secondary_subtitles_enabled',
+      l10n.secondarySubtitleTrack,
+      subtitle: l10n.secondarySubtitlesEnabledSubtitle,
+      keywords: ['dual subtitles', 'two subtitles'],
+    ),
+    subtitles.leaf(
+      'pref_secondary_subtitle_language',
+      l10n.preferredSecondarySubtitleLanguage,
+    ),
     subtitles.leaf(
       'pref_fallback_subtitle_language',
       l10n.fallbackSubtitleLanguage,
@@ -1987,114 +2118,13 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
 
   return [
     for (final entry in entries)
-      if (_sipflixSearchVisible(
+      if (SipflixSettingsMode.searchVisible(
         entry.id,
-        advanced: SipflixSettingsMode.advanced,
+        seerrAvailable: sipflixSeerrSettingsAvailable(
+          GetIt.instance<PluginSyncService>(),
+        ),
+        isTV: PlatformDetection.isTV,
       ))
         entry,
   ];
 }
-
-/// Sipflix: search only finds what the screens show in the current mode, so
-/// Basic mode can't search its way into hidden settings.
-bool _sipflixSearchVisible(String id, {required bool advanced}) {
-  final slug = id.split('.').first;
-  if ((slug == 'seerr' || slug == 'services' || slug == 'settings-sync') &&
-      !sipflixSeerrSettingsAvailable(GetIt.instance<PluginSyncService>())) {
-    return false;
-  }
-  if (!SipflixSettingsMode.showRetired &&
-      (_sipflixRetiredSearchSlugs.contains(slug) ||
-          _sipflixRetiredSearchIds.contains(id))) {
-    return false;
-  }
-  // Trailer and card previews, and offline downloads, are retired on
-  // Android TV boxes.
-  if (!SipflixSettingsMode.showRetired &&
-      PlatformDetection.isTV &&
-      (slug == 'previews' || slug == 'downloads' || slug == 'storage')) {
-    return false;
-  }
-  return advanced || _sipflixBasicSearchIds.contains(id);
-}
-
-/// Whole sections that are hidden in both modes (see [SipflixSettingsMode]).
-const _sipflixRetiredSearchSlugs = {
-  'plugin',
-  'external-lists',
-  'imdb',
-  'tmdb',
-  'calendars',
-  'seerr-lists',
-  'custom-rows',
-  'emulator-cores',
-  'downloaded-games',
-};
-
-/// Single settings that are hidden in both modes.
-const _sipflixRetiredSearchIds = {
-  'account.pref_user_sort_by',
-  'account.pref_allow_self_signed_certs',
-  'navigation.pref_show_friends_button',
-  'libraries.enable_multi_server_libraries',
-  'libraries.pref_show_book_discover_tab',
-  'playback.pref_use_native_emulator',
-  'metadata.enableAdditionalRatings',
-  'metadata.enableEpisodeRatings',
-  'about.check_updates',
-  'about.report_issue',
-};
-
-/// Everything Basic mode shows. Anything not listed is Advanced.
-const _sipflixBasicSearchIds = {
-  'account',
-  'account.pref_language_override',
-  'pin',
-  'pin.enable',
-  'pin.change',
-  'pin.remove',
-  'parental',
-  'personalization',
-  'general',
-  'general.pref_language_override',
-  'general.pref_clock_behavior',
-  'general.pref_use_24_hour_clock',
-  'appearance',
-  'style',
-  'style.pref_clock_behavior',
-  'style.pref_use_24_hour_clock',
-  'screensaver',
-  'screensaver.pref_screensaver_enabled',
-  'screensaver.pref_screensaver_timeout',
-  'home',
-  'home-sections',
-  'libraries',
-  'library-visibility',
-  'previews',
-  'previews.mediaBarTrailerPreview',
-  'previews.mediaBarTrailerAudio',
-  'theme-music',
-  'theme-music.themeMusicEnabled',
-  'theme-music.themeMusicVolume',
-  'playback',
-  'player',
-  'player.player_zoom_mode',
-  'appearance.themeMusicEnabled',
-  'appearance.themeMusicVolume',
-  'video',
-  'video.player_zoom_mode',
-  'audio',
-  'audio.audio_night_mode',
-  'audio.pref_audio_language',
-  'subtitles',
-  'subtitles.pref_subtitle_mode',
-  'subtitles.pref_subtitle_language',
-  'subtitle-style',
-  'subtitle-style.subtitles_text_size',
-  'automation',
-  'automation.media_segment_actions_intro',
-  'automation.media_segment_actions_outro',
-  'automation.pref_autoplay_next_episode',
-  'automation.enable_still_watching',
-  'about',
-};

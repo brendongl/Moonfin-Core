@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:playback_core/playback_core.dart';
+import 'package:server_core/server_core.dart' show ServerType;
 
+import '../../auth/repositories/server_repository.dart';
 import '../../auth/repositories/session_repository.dart';
 import '../../auth/repositories/user_repository.dart';
 import '../../data/services/connectivity_service.dart';
@@ -18,6 +20,7 @@ import '../../util/platform_detection.dart';
 import '../screens/admin/admin_nav.dart';
 import '../screens/admin/admin_routes.dart';
 import '../screens/auth/emby_connect_screen.dart';
+import '../screens/auth/plex_sign_in_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/auth/server_screen.dart';
 import '../screens/auth/server_select_screen.dart';
@@ -33,13 +36,18 @@ import '../screens/browse/library_browse_screen.dart';
 import '../screens/browse/library_genres_screen.dart';
 import '../screens/browse/library_letters_screen.dart';
 import '../screens/browse/library_suggestions_screen.dart';
+import '../screens/browse/book_category_screen.dart';
 import '../screens/browse/book_library_screen.dart';
+import '../screens/browse/music_category_screen.dart';
 import '../screens/browse/music_library_screen.dart';
+import '../widgets/book/book_navigation.dart';
+import '../widgets/music/music_navigation.dart';
 import '../../data/models/tmdb_item_ref.dart';
 import '../screens/detail/item_detail_screen.dart';
 import '../screens/games/game_library_screen.dart';
 import '../screens/games/game_system_screen.dart';
 import '../screens/games/game_detail_screen.dart';
+import '../screens/games/romm_account_screen.dart';
 import '../screens/playback/game_emulator_screen.dart';
 import '../screens/playback/native_game_player_screen.dart';
 import '../screens/detail/item_list_screen.dart';
@@ -53,6 +61,7 @@ import '../screens/seerr/seerr_requests_screen.dart';
 import '../screens/livetv/live_tv_channel_player_loader.dart';
 import '../screens/livetv/live_tv_guide_screen.dart';
 import '../screens/livetv/live_tv_player_screen.dart';
+import '../../data/viewmodels/book_browse_view_model.dart' show BookScope;
 import '../../data/viewmodels/live_tv_guide_view_model.dart';
 import '../screens/livetv/live_tv_recordings_screen.dart';
 import '../screens/livetv/live_tv_schedule_screen.dart';
@@ -80,6 +89,7 @@ const _authRoutes = {
   Destinations.startup,
   Destinations.serverSelect,
   Destinations.embyConnect,
+  Destinations.plexSignIn,
   Destinations.webDiagnostics,
   Destinations.server,
   Destinations.login,
@@ -93,7 +103,7 @@ const _authRoutes = {
 /// through to Home costs nothing next to stranding them outside it.
 bool _shouldRunSetupWizard() {
   try {
-    final client = SetupWizardGate.activeSessionClient();
+    final client = SetupWizardGate.activeClient();
     if (client == null) return false;
     return GetIt.instance<SetupWizardGate>().shouldRun(client);
   } catch (_) {
@@ -162,6 +172,8 @@ final appRouter = GoRouter(
   redirect: (context, state) {
     final path = state.uri.path;
     if (_authRoutes.contains(path)) return null;
+    // The old Folders screen, for a bookmark or a link from an older app.
+    if (path == '/folders') return Destinations.home;
 
     final session = GetIt.instance<SessionRepository>();
     if (session.activeUserId == null) {
@@ -225,6 +237,11 @@ final appRouter = GoRouter(
       builder: (context, state) => const EmbyConnectScreen(),
     ),
     GoRoute(
+      path: Destinations.plexSignIn,
+      builder: (context, state) =>
+          PlexSignInScreen(address: state.uri.queryParameters['address']),
+    ),
+    GoRoute(
       path: Destinations.webDiagnostics,
       builder: (context, state) => WebDiagnosticsScreen(
         reason: state.uri.queryParameters['reason'],
@@ -241,6 +258,16 @@ final appRouter = GoRouter(
     ),
     GoRoute(
       path: Destinations.login,
+      // A Plex server has no password sign-in of its own, only plex.tv's.
+      redirect: (context, state) {
+        final serverId = state.uri.queryParameters['serverId'];
+        final server = serverId == null
+            ? null
+            : GetIt.instance<ServerRepository>().getServer(serverId);
+        return server?.serverType == ServerType.plex
+            ? Destinations.plexSignIn
+            : null;
+      },
       builder: (context, state) {
         final serverId = state.uri.queryParameters['serverId'] ?? '';
         final username = state.uri.queryParameters['username'];
@@ -341,10 +368,6 @@ final appRouter = GoRouter(
       builder: (context, state) => const FavoritesScreen(),
     ),
     GoRoute(
-      path: Destinations.folderView,
-      builder: (context, state) => const FolderBrowseScreen(folderId: 'root'),
-    ),
-    GoRoute(
       path: Destinations.folderBrowse,
       builder: (context, state) {
         final folderId = state.pathParameters['folderId']!;
@@ -365,6 +388,30 @@ final appRouter = GoRouter(
         final libraryId = state.pathParameters['libraryId']!;
         return MusicLibraryScreen(libraryId: libraryId);
       },
+    ),
+    GoRoute(
+      path: Destinations.musicCategoryBrowse,
+      redirect: (context, state) =>
+          MusicCategoryKind.parse(state.pathParameters['category']) == null
+          ? Destinations.musicLibrary(state.pathParameters['libraryId']!)
+          : null,
+      builder: (context, state) => MusicCategoryScreen(
+        libraryId: state.pathParameters['libraryId']!,
+        kind: MusicCategoryKind.parse(state.pathParameters['category'])!,
+        show: state.uri.queryParameters['show'],
+      ),
+    ),
+    GoRoute(
+      path: Destinations.bookCategoryBrowse,
+      redirect: (context, state) =>
+          BookCategoryKind.parse(state.pathParameters['category']) == null
+          ? Destinations.bookLibrary(state.pathParameters['libraryId']!)
+          : null,
+      builder: (context, state) => BookCategoryScreen(
+        libraryId: state.pathParameters['libraryId']!,
+        kind: BookCategoryKind.parse(state.pathParameters['category'])!,
+        scope: BookScope.values.asNameMap()[state.uri.queryParameters['scope']],
+      ),
     ),
     GoRoute(
       path: Destinations.bookBrowse,
@@ -469,6 +516,10 @@ final appRouter = GoRouter(
       },
     ),
     GoRoute(
+      path: Destinations.rommAccount,
+      builder: (context, state) => const RommAccountScreen(),
+    ),
+    GoRoute(
       path: Destinations.gamePlayer,
       pageBuilder: (context, state) {
         final libraryId = state.pathParameters['libraryId']!;
@@ -546,9 +597,7 @@ final appRouter = GoRouter(
             final startIndex = extra['startIndex'] as int? ?? 0;
             // Decided before branching so the channel loader below reads the
             // same answer this route latched.
-            final useNativePlayer =
-                PlatformDetection.isAppleTV ||
-                useNativeApplePlayerForRoute(state.pageKey);
+            final useNativePlayer = useNativeApplePlayerForRoute(state.pageKey);
             final Widget child;
             if (channels != null) {
               child = useNativePlayer
@@ -578,9 +627,7 @@ final appRouter = GoRouter(
       path: Destinations.videoPlayer,
       pageBuilder: (context, state) => _opaqueFullScreenPage<void>(
         state: state,
-        child:
-            PlatformDetection.isAppleTV ||
-                useNativeApplePlayerForRoute(state.pageKey)
+        child: useNativeApplePlayerForRoute(state.pageKey)
             ? const AppleTvPlayerHostScreen()
             : const VideoPlayerScreen(),
       ),

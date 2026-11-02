@@ -265,28 +265,6 @@ class _AppearanceScreenState extends State<_AppearanceScreen> {
                       onChanged: _pushPersonalizationSync,
                     ),
                   if (SipflixSettingsMode.advanced)
-                    SwitchPreferenceTile(
-                      preference: UserPreferences.homeBackdropEnabled,
-                      title: l10n.homeScreenBackdrop,
-                      icon: Icons.photo,
-                      onChanged: _pushPersonalizationSync,
-                    ),
-                  if (SipflixSettingsMode.advanced)
-                    SwitchPreferenceTile(
-                      preference: UserPreferences.detailsBackdropEnabled,
-                      title: l10n.detailsScreenBackdrop,
-                      icon: Icons.photo,
-                      onChanged: _pushPersonalizationSync,
-                    ),
-                  if (SipflixSettingsMode.advanced)
-                    SwitchPreferenceTile(
-                      preference: UserPreferences.hideBackdropsInLibraries,
-                      title: l10n.libraryBackdrops,
-                      icon: Icons.photo,
-                      inverted: true,
-                      onChanged: _pushPersonalizationSync,
-                    ),
-                  if (SipflixSettingsMode.advanced)
                     EnumPreferenceTile<OledMode>(
                       preference: UserPreferences.oledMode,
                       title: l10n.oledMode,

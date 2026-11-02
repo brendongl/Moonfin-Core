@@ -3,6 +3,7 @@ import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
 import 'package:server_emby/server_emby.dart';
 import 'package:server_jellyfin/server_jellyfin.dart';
+import 'package:server_plex/server_plex.dart';
 
 import '../../util/server_url.dart';
 import '../../sipflix/sipflix_error_reporter.dart';
@@ -145,6 +146,11 @@ class MediaServerClientFactory {
           baseUrl: baseUrl,
           deviceInfo: deviceInfo,
           interceptors: [reportErrors],
+        );
+      case ServerType.plex:
+        return PlexMediaServerClient(
+          baseUrl: baseUrl,
+          deviceInfo: deviceInfo,
         );
     }
   }

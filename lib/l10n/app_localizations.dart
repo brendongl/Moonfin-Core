@@ -268,6 +268,24 @@ abstract class AppLocalizations {
   /// **'Subbed/Dubbed'**
   String get animeMarkerSubbedAndDubbed;
 
+  /// Short form of the Subbed badge
+  ///
+  /// In en, this message translates to:
+  /// **'Sub'**
+  String get animeMarkerSubbedShort;
+
+  /// Short form of the Dubbed badge
+  ///
+  /// In en, this message translates to:
+  /// **'Dub'**
+  String get animeMarkerDubbedShort;
+
+  /// Short form of the Subbed/Dubbed badge
+  ///
+  /// In en, this message translates to:
+  /// **'Sub/Dub'**
+  String get animeMarkerSubbedAndDubbedShort;
+
   /// Badge on an anime episode whose filler information the server has matched but not downloaded yet
   ///
   /// In en, this message translates to:
@@ -1030,17 +1048,59 @@ abstract class AppLocalizations {
   /// **'Custom themes alter visual elements across Moonfin. Choose one of these options to suit your style.'**
   String get customThemeSubtitle;
 
-  /// Settings label for preferring the native system keyboard instead of the custom TV keyboard
+  /// Label for the setting that picks how the on-screen keyboard looks, or whether the TV's own keyboard is used
   ///
   /// In en, this message translates to:
-  /// **'Prefer System Keyboard'**
-  String get keyboardPreferSystemIme;
+  /// **'Keyboard Style'**
+  String get keyboardStyle;
 
-  /// Settings subtitle for the system keyboard preference
+  /// Explanation under the keyboard style setting
   ///
   /// In en, this message translates to:
-  /// **'Use your device input method by default for text entry'**
-  String get keyboardPreferSystemImeDescription;
+  /// **'Native uses your TV\'s own keyboard. Classic is the original Moonfin keyboard. Glass is a frosted panel with larger keys. Docked fills the bottom of the screen and shows what you type above the keys.'**
+  String get keyboardStyleDescription;
+
+  /// Keyboard style option: the TV or device's own system keyboard
+  ///
+  /// In en, this message translates to:
+  /// **'Native'**
+  String get keyboardStyleNative;
+
+  /// Keyboard style option: the original in-app keyboard
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get keyboardStyleClassic;
+
+  /// Keyboard style option: a frosted glass panel with larger keys
+  ///
+  /// In en, this message translates to:
+  /// **'Glass'**
+  String get keyboardStyleGlass;
+
+  /// Keyboard style option: a full-width keyboard docked to the bottom of the screen
+  ///
+  /// In en, this message translates to:
+  /// **'Docked'**
+  String get keyboardStyleDocked;
+
+  /// Label on the on-screen keyboard's space bar, lowercase like a printed key
+  ///
+  /// In en, this message translates to:
+  /// **'space'**
+  String get keyboardSpace;
+
+  /// On-screen keyboard hint next to an OK button cap: holding OK on a letter shows its accented versions
+  ///
+  /// In en, this message translates to:
+  /// **'hold for accents'**
+  String get keyboardHoldForAccents;
+
+  /// On-screen keyboard hint next to a Back button cap, lowercase like the hold for accents hint: Back closes the keyboard
+  ///
+  /// In en, this message translates to:
+  /// **'close'**
+  String get keyboardClose;
 
   /// Settings section header for game controller options
   ///
@@ -1161,6 +1221,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Network error while contacting Emby Connect or the selected server'**
   String get embyConnectNetworkError;
+
+  /// Plex sign-in option label and title of the Plex sign-in screen
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with Plex'**
+  String get signInWithPlex;
+
+  /// Instructions above the code on the Plex sign-in screen
+  ///
+  /// In en, this message translates to:
+  /// **'Go to plex.tv/link on any device and enter this code'**
+  String get plexLinkInstructions;
+
+  /// Button that opens plex.tv/link in the browser with the code filled in
+  ///
+  /// In en, this message translates to:
+  /// **'Open plex.tv/link'**
+  String get plexOpenLink;
+
+  /// Status shown while the app waits for the Plex code to be approved
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you to approve the code...'**
+  String get plexWaitingForApproval;
+
+  /// Button on the Plex sign-in screen that swaps the code for an email or username and password form
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in with a password'**
+  String get plexSignInWithPassword;
+
+  /// Field for the account's two-step verification code, shown once Plex asks for it
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get plexVerificationCode;
+
+  /// Shown when the Plex account has no servers
+  ///
+  /// In en, this message translates to:
+  /// **'No Plex servers found on this account'**
+  String get plexNoServers;
 
   /// Status text while fetching Emby Connect server list
   ///
@@ -1702,12 +1804,6 @@ abstract class AppLocalizations {
   /// **'Discovery Subjects'**
   String get discoverySubjects;
 
-  /// Instruction text in discovery subject picker
-  ///
-  /// In en, this message translates to:
-  /// **'Pick which subject feeds to show in Discover.'**
-  String get pickDiscoverySubjects;
-
   /// Button label to apply selected options
   ///
   /// In en, this message translates to:
@@ -1731,30 +1827,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audiobook Genres'**
   String get audiobookGenres;
-
-  /// Instruction text in audiobook genre picker
-  ///
-  /// In en, this message translates to:
-  /// **'Pick which genres to show in Audiobook Discover.'**
-  String get pickAudiobookGenres;
-
-  /// Section title for audiobook discovery
-  ///
-  /// In en, this message translates to:
-  /// **'Discover Audiobooks'**
-  String get discoverAudiobooks;
-
-  /// Subtitle for audiobook discovery section
-  ///
-  /// In en, this message translates to:
-  /// **'Popular public domain titles from LibriVox.'**
-  String get librivoxDescription;
-
-  /// Label showing number of titles
-  ///
-  /// In en, this message translates to:
-  /// **'{count} titles'**
-  String titlesCount(int count);
 
   /// Tooltip for scroll left button
   ///
@@ -1995,12 +2067,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discover'**
   String get discover;
-
-  /// Subtitle for book discovery section
-  ///
-  /// In en, this message translates to:
-  /// **'Trending titles by subject from Open Library.'**
-  String get trendingTitlesOpenLibrary;
 
   /// Empty state for bookmarks grid
   ///
@@ -2881,7 +2947,7 @@ abstract class AppLocalizations {
   /// Subtitle for the download subtitles option
   ///
   /// In en, this message translates to:
-  /// **'Search using the OpenSubtitles plugin'**
+  /// **'Search using OpenSubtitles'**
   String get searchOpenSubtitlesPlugin;
 
   /// Dialog title for downloading remote subtitles
@@ -4414,6 +4480,72 @@ abstract class AppLocalizations {
   /// **'Series recording is scheduled, but the guide has no upcoming episodes'**
   String get noUpcomingSeriesRecording;
 
+  /// A series recording rule exists, but this showing won't record, for example because it is a repeat or the episode is already in the library
+  ///
+  /// In en, this message translates to:
+  /// **'The series recording will skip this showing'**
+  String get seriesRecordingSkipsShowing;
+
+  /// Prompt in the dialog that chooses which episodes a series recording takes
+  ///
+  /// In en, this message translates to:
+  /// **'Which episodes should be recorded?'**
+  String get seriesRecordingEpisodesQuestion;
+
+  /// Series recording choice that records every showing, repeats included
+  ///
+  /// In en, this message translates to:
+  /// **'All Episodes'**
+  String get seriesRecordingAllEpisodes;
+
+  /// Explains the All Episodes series recording choice
+  ///
+  /// In en, this message translates to:
+  /// **'Every showing, including repeats'**
+  String get seriesRecordingAllEpisodesDescription;
+
+  /// Series recording choice that skips episodes already in the library
+  ///
+  /// In en, this message translates to:
+  /// **'Episodes Not Already Recorded'**
+  String get seriesRecordingNotRecordedEpisodes;
+
+  /// Explains the Episodes Not Already Recorded series recording choice
+  ///
+  /// In en, this message translates to:
+  /// **'Skips episodes already in your library and records each episode once'**
+  String get seriesRecordingNotRecordedEpisodesDescription;
+
+  /// Series recording choice that records only first airings
+  ///
+  /// In en, this message translates to:
+  /// **'New Episodes Only'**
+  String get seriesRecordingNewEpisodesOnly;
+
+  /// Explains the New Episodes Only series recording choice
+  ///
+  /// In en, this message translates to:
+  /// **'First airings only, no repeats'**
+  String get seriesRecordingNewEpisodesOnlyDescription;
+
+  /// Action that changes which episodes an existing series recording takes
+  ///
+  /// In en, this message translates to:
+  /// **'Series Settings'**
+  String get seriesRecordingSettings;
+
+  /// Confirmation after changing a series recording's settings
+  ///
+  /// In en, this message translates to:
+  /// **'Series recording updated'**
+  String get seriesRecordingUpdated;
+
+  /// Error after changing a series recording's settings failed
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to update series recording'**
+  String get failedToUpdateSeriesRecording;
+
   /// Live TV player action to record only the current episode
   ///
   /// In en, this message translates to:
@@ -5602,6 +5734,24 @@ abstract class AppLocalizations {
   /// **'Heavy'**
   String get seasonalDensityHeavy;
 
+  /// Setting title: shows the holiday piece, like Halloween's planchette, that follows the selected item on Home
+  ///
+  /// In en, this message translates to:
+  /// **'Focus Follower'**
+  String get seasonalFollower;
+
+  /// Subtitle for the Focus Follower setting in the TV layout
+  ///
+  /// In en, this message translates to:
+  /// **'A holiday piece, like Halloween\'s planchette, follows what you select on Home'**
+  String get seasonalFollowerDescription;
+
+  /// Subtitle for the Focus Follower setting in the desktop layout, where the piece takes the place of the mouse pointer
+  ///
+  /// In en, this message translates to:
+  /// **'A holiday piece, like Halloween\'s planchette, replaces the mouse pointer on Home'**
+  String get seasonalFollowerPointerDescription;
+
   /// Name of the Home row that shows holiday movies
   ///
   /// In en, this message translates to:
@@ -6406,6 +6556,18 @@ abstract class AppLocalizations {
   /// **'Stats'**
   String get detailSectionSeerrStats;
 
+  /// Details screen Seerr section: logos of the services streaming the title in the user's region
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming services'**
+  String get detailSectionSeerrStreaming;
+
+  /// Heading over the logos of the services streaming a Seerr title
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming on'**
+  String get seerrStreamingOn;
+
   /// Details screen Seerr section: recommended titles
   ///
   /// In en, this message translates to:
@@ -6453,6 +6615,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Birthplace'**
   String get detailSectionBirthplace;
+
+  /// Details screen section: buttons that open a person's IMDb, TMDB and social media pages
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get detailSectionPersonLinks;
+
+  /// Subtitle under the person links section switch
+  ///
+  /// In en, this message translates to:
+  /// **'IMDb, TMDB and social media'**
+  String get detailSectionPersonLinksSubtitle;
 
   /// Details screen section: a person's guest appearances
   ///
@@ -7282,6 +7456,12 @@ abstract class AppLocalizations {
   /// **'Preferred Secondary Subtitle Language'**
   String get preferredSecondarySubtitleLanguage;
 
+  /// Subtitle of the setting that turns secondary subtitles on, explaining the extra step it adds to the subtitle menu
+  ///
+  /// In en, this message translates to:
+  /// **'Show a second subtitle track at the same time. The subtitle menu then asks for the primary or secondary track first'**
+  String get secondarySubtitlesEnabledSubtitle;
+
   /// Setting for defaulting to no subtitles
   ///
   /// In en, this message translates to:
@@ -7303,20 +7483,26 @@ abstract class AppLocalizations {
   /// Label for the primary subtitle selection slot
   ///
   /// In en, this message translates to:
-  /// **'Primary'**
+  /// **'Primary Track'**
   String get primarySubtitleSlot;
 
   /// Label for the secondary subtitle selection slot
   ///
   /// In en, this message translates to:
-  /// **'Secondary'**
+  /// **'Secondary Track'**
   String get secondarySubtitleSlot;
 
   /// Title of the picker for the secondary subtitle track
   ///
   /// In en, this message translates to:
-  /// **'Secondary Subtitle Track'**
+  /// **'Secondary Subtitles'**
   String get secondarySubtitleTrack;
+
+  /// Title of the secondary subtitle delay menu. This adjustment is added to the primary subtitle delay.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary Delay Adjustment'**
+  String get secondaryDelayAdjustment;
 
   /// Tooltip for the button that lowers a setting's value
   ///
@@ -7900,6 +8086,18 @@ abstract class AppLocalizations {
   /// **'Show Libraries in Toolbar'**
   String get showLibrariesInToolbar;
 
+  /// Setting that puts each library in the navigation bar as its own button instead of grouping them under the Libraries menu
+  ///
+  /// In en, this message translates to:
+  /// **'Show Libraries Individually'**
+  String get showLibrariesIndividually;
+
+  /// Subtitle for the Show Libraries Individually setting
+  ///
+  /// In en, this message translates to:
+  /// **'Show each library as its own button in the navigation bar instead of in the Libraries menu'**
+  String get showLibrariesIndividuallySubtitle;
+
   /// Setting to keep every top navbar heading's text label visible at all times, tvOS-style
   ///
   /// In en, this message translates to:
@@ -8218,18 +8416,6 @@ abstract class AppLocalizations {
   /// **'Jump to letter'**
   String get libraryJumpToLetter;
 
-  /// Setting for enabling folder view
-  ///
-  /// In en, this message translates to:
-  /// **'Enable Folder View'**
-  String get enableFolderView;
-
-  /// Description for folder view
-  ///
-  /// In en, this message translates to:
-  /// **'Show folder browsing option'**
-  String get showFolderBrowsingOption;
-
   /// Setting for grouping items into collections
   ///
   /// In en, this message translates to:
@@ -8373,6 +8559,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose between various media bar styles, or turn the media bar off'**
   String get mediaBarModeDescription;
+
+  /// Title of the media bar setting that lets the first home row show over the bottom of the media bar
+  ///
+  /// In en, this message translates to:
+  /// **'Peek Home Rows'**
+  String get peekHomeRows;
+
+  /// Description of the Peek Home Rows media bar setting
+  ///
+  /// In en, this message translates to:
+  /// **'Show the top half of the first row along the bottom of the media bar'**
+  String get peekHomeRowsDescription;
 
   /// Media bar style option: Moonfin
   ///
@@ -8545,7 +8743,7 @@ abstract class AppLocalizations {
   /// Description for YouTube trailer captions
   ///
   /// In en, this message translates to:
-  /// **'Show captions on YouTube trailers in the media bar'**
+  /// **'Show captions on YouTube trailers'**
   String get trailerCaptionsDescription;
 
   /// Setting for episode preview
@@ -9741,12 +9939,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Featured content, appearance'**
   String get featuredContentAppearance;
-
-  /// Library display settings subtitle
-  ///
-  /// In en, this message translates to:
-  /// **'Poster size, image type, folder view'**
-  String get posterSizeImageTypeFolderView;
 
   /// Gigabyte value display
   ///
@@ -20932,6 +21124,18 @@ abstract class AppLocalizations {
   /// **'Skip the profile 8 conversion and strip Dolby Vision profile 7 streams to HDR10-compatible HEVC. Use this if converted streams look wrong.'**
   String get mapDolbyVisionP7Subtitle;
 
+  /// Setting title: drop the Dolby Vision layer from videos that carry both Dolby Vision and HDR10+
+  ///
+  /// In en, this message translates to:
+  /// **'Play Dolby Vision with HDR10+ as HDR10+'**
+  String get stripDolbyVisionHdr10PlusTitle;
+
+  /// Setting subtitle for dropping Dolby Vision from Dolby Vision plus HDR10+ videos
+  ///
+  /// In en, this message translates to:
+  /// **'Drop the Dolby Vision layer from videos that also have HDR10+. Turn this on if those videos play with sound but a black screen.'**
+  String get stripDolbyVisionHdr10PlusSubtitle;
+
   /// Setting title: apply colours/positioning from the subtitle track
   ///
   /// In en, this message translates to:
@@ -20967,6 +21171,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show details of the selected item at the top of Library pages.'**
   String get showMediaDetailsOnLibraryPageDescription;
+
+  /// Setting that shows or hides the title and details under each card in library grids
+  ///
+  /// In en, this message translates to:
+  /// **'Titles Under Posters'**
+  String get libraryCardTitles;
+
+  /// Description of the Titles Under Posters setting
+  ///
+  /// In en, this message translates to:
+  /// **'Show each item\'s title and details below its artwork in library grids.'**
+  String get libraryCardTitlesDescription;
 
   /// Label for setting to toggle detailed or minimal subrow on library pages
   ///
@@ -21460,6 +21676,102 @@ abstract class AppLocalizations {
   /// **'Sort Audio rows in ascending or descending order.'**
   String get audioRowsSortOrderDescription;
 
+  /// No description provided for @sorting.
+  ///
+  /// In en, this message translates to:
+  /// **'Sorting'**
+  String get sorting;
+
+  /// No description provided for @imdbRowsSorting.
+  ///
+  /// In en, this message translates to:
+  /// **'IMDb Row Sorting'**
+  String get imdbRowsSorting;
+
+  /// No description provided for @imdbRowsSortingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort IMDb rows by name, release date, rating, and more.'**
+  String get imdbRowsSortingDescription;
+
+  /// No description provided for @imdbRowsSortOrderDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort IMDb rows in ascending or descending order.'**
+  String get imdbRowsSortOrderDescription;
+
+  /// No description provided for @tmdbRowsSorting.
+  ///
+  /// In en, this message translates to:
+  /// **'TMDB Row Sorting'**
+  String get tmdbRowsSorting;
+
+  /// No description provided for @tmdbRowsSortingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort TMDB rows by name, release date, rating, and more.'**
+  String get tmdbRowsSortingDescription;
+
+  /// No description provided for @tmdbRowsSortOrderDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort TMDB rows in ascending or descending order.'**
+  String get tmdbRowsSortOrderDescription;
+
+  /// No description provided for @seerrRowsSorting.
+  ///
+  /// In en, this message translates to:
+  /// **'Seerr Row Sorting'**
+  String get seerrRowsSorting;
+
+  /// No description provided for @seerrRowsSortingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort Seerr rows by name, release date, rating, and more.'**
+  String get seerrRowsSortingDescription;
+
+  /// No description provided for @seerrRowsSortOrderDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort Seerr rows in ascending or descending order.'**
+  String get seerrRowsSortOrderDescription;
+
+  /// No description provided for @externalRowSortDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default (List Order)'**
+  String get externalRowSortDefault;
+
+  /// No description provided for @externalRowSortName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get externalRowSortName;
+
+  /// No description provided for @externalRowSortReleaseDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Release Date'**
+  String get externalRowSortReleaseDate;
+
+  /// No description provided for @externalRowSortRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating'**
+  String get externalRowSortRating;
+
+  /// No description provided for @externalRowSortPopularity.
+  ///
+  /// In en, this message translates to:
+  /// **'Popularity'**
+  String get externalRowSortPopularity;
+
+  /// No description provided for @externalRowSortShuffle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle'**
+  String get externalRowSortShuffle;
+
   /// No description provided for @audioPlaylists.
   ///
   /// In en, this message translates to:
@@ -21621,6 +21933,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use FFmpeg (audio) and libgav1 (AV1) before hardware decoders. Disable if HDMI audio passthrough breaks.'**
   String get preferSoftwareDecodersSubtitle;
+
+  /// No description provided for @hevcSoftwareDirectPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct Play HEVC (Software Decode)'**
+  String get hevcSoftwareDirectPlay;
+
+  /// No description provided for @hevcSoftwareDirectPlaySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play HEVC up to 1080p from the original file instead of asking the server to transcode it. This Apple TV decodes it in software, so heavy 10-bit or high bitrate files may stutter.'**
+  String get hevcSoftwareDirectPlaySubtitle;
+
+  /// No description provided for @av1SoftwareUhdDirectPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct Play 4K AV1 (Software Decode)'**
+  String get av1SoftwareUhdDirectPlay;
+
+  /// No description provided for @av1SoftwareUhdDirectPlaySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Play AV1 above 1080p, including HDR10, from the original file instead of asking the server to transcode it. This device decodes AV1 in software, so heavy 4K or high bitrate files may stutter.'**
+  String get av1SoftwareUhdDirectPlaySubtitle;
 
   /// No description provided for @useExternalPlayer.
   ///
@@ -22017,6 +22353,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Crew Contributions (Seerr)'**
   String get crewContributionsSeerr;
+
+  /// Tooltip for the button on a person page that opens their own website
+  ///
+  /// In en, this message translates to:
+  /// **'Official website'**
+  String get personWebsite;
 
   /// No description provided for @watchWithGroup.
   ///
@@ -23650,12 +23992,6 @@ abstract class AppLocalizations {
   /// **'CB7 extraction plugin is not available on this platform.'**
   String get cb7ExtractionPluginUnavailable;
 
-  /// No description provided for @closeGenrePanel.
-  ///
-  /// In en, this message translates to:
-  /// **'Close genre panel'**
-  String get closeGenrePanel;
-
   /// No description provided for @loadingShuffle.
   ///
   /// In en, this message translates to:
@@ -24607,6 +24943,12 @@ abstract class AppLocalizations {
   /// **'Custom (Drag-and-Drop)'**
   String get sortCustomDragDrop;
 
+  /// Label beside a sort button showing the sort that is active
+  ///
+  /// In en, this message translates to:
+  /// **'Sort: {option}'**
+  String sortCurrent(String option);
+
   /// No description provided for @playlistSortOptions.
   ///
   /// In en, this message translates to:
@@ -25056,6 +25398,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Show Alphabet'**
   String get showAlphabeticalFilters;
+
+  /// Checkbox in a library's Sort and Filter options that lists the library one folder at a time instead of all its items at once
+  ///
+  /// In en, this message translates to:
+  /// **'Folder View'**
+  String get libraryFolderView;
 
   /// Selects how personal ratings are displayed and entered on media details.
   ///
@@ -25518,6 +25866,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'And plenty more'**
   String get setupTourBulletMore;
+
+  /// Progress label at the top of each setup wizard step
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String setupStepOf(int current, int total);
+
+  /// Tag beside the option that is chosen right now in a setup wizard list
+  ///
+  /// In en, this message translates to:
+  /// **'Current'**
+  String get setupCurrent;
+
+  /// Remote control hint at the bottom of the setup wizard on TVs
+  ///
+  /// In en, this message translates to:
+  /// **'Up and down to preview · OK to choose · Back twice to skip'**
+  String get setupTvHint;
+
+  /// What the Top Bar navigation position gives you
+  ///
+  /// In en, this message translates to:
+  /// **'Tabs across the top of the screen.'**
+  String get setupNavbarTopHint;
+
+  /// What the Left Sidebar navigation position gives you
+  ///
+  /// In en, this message translates to:
+  /// **'A slim rail of icons down the left side.'**
+  String get setupNavbarLeftHint;
+
+  /// What the Bottom Bar navigation position gives you on phones
+  ///
+  /// In en, this message translates to:
+  /// **'Tabs along the bottom edge, in easy reach of your thumb.'**
+  String get setupNavbarBottomHint;
+
+  /// What the Moonfin media bar style looks like
+  ///
+  /// In en, this message translates to:
+  /// **'Large artwork with the title, details and overview laid over it.'**
+  String get setupMediaBarMoonfinHint;
+
+  /// What the MakD media bar style looks like
+  ///
+  /// In en, this message translates to:
+  /// **'Large artwork led by a big title logo.'**
+  String get setupMediaBarMakdHint;
+
+  /// What the Bookshelf media bar style looks like
+  ///
+  /// In en, this message translates to:
+  /// **'Titles shelved as book spines, with the featured one face out.'**
+  String get setupMediaBarBookshelfHint;
+
+  /// What the Gallery media bar style looks like
+  ///
+  /// In en, this message translates to:
+  /// **'The featured title opened up, with the next few lined up beside it.'**
+  String get setupMediaBarGalleryHint;
+
+  /// What the Banner media bar style looks like
+  ///
+  /// In en, this message translates to:
+  /// **'A shorter banner above your rows, so more of them fit on screen.'**
+  String get setupMediaBarBannerHint;
+
+  /// What the Aya media bar style looks like
+  ///
+  /// In en, this message translates to:
+  /// **'Artwork first in a framed panel, with your rows right underneath.'**
+  String get setupMediaBarAyaHint;
+
+  /// What turning the media bar off does to the Home screen
+  ///
+  /// In en, this message translates to:
+  /// **'No featured area. Home opens straight onto your rows.'**
+  String get setupMediaBarOffHint;
 
   /// Starts the first-run setup wizard again from settings
   ///
@@ -26561,11 +26987,47 @@ abstract class AppLocalizations {
   /// **'Home Screen Backdrop'**
   String get homeScreenBackdrop;
 
+  /// Home Screen Backdrop option that fills the whole screen with the focused item's backdrop
+  ///
+  /// In en, this message translates to:
+  /// **'Full Screen'**
+  String get homeScreenBackdropFullScreen;
+
+  /// Home Screen Backdrop option that shows the focused item's backdrop in the top right corner, fading into the background like the Google TV home screen
+  ///
+  /// In en, this message translates to:
+  /// **'Corner'**
+  String get homeScreenBackdropCorner;
+
+  /// Home Screen Backdrop option that shows the focused item's backdrop across the top half of the screen, fading into the background toward the bottom
+  ///
+  /// In en, this message translates to:
+  /// **'Top'**
+  String get homeScreenBackdropTop;
+
   /// Setting to show or hide the backdrop image behind the item details screen
   ///
   /// In en, this message translates to:
   /// **'Details Screen Backdrop'**
   String get detailsScreenBackdrop;
+
+  /// Setting on phones for how big the backdrop image behind the item details screen is drawn
+  ///
+  /// In en, this message translates to:
+  /// **'Backdrop Size'**
+  String get detailsBackdropSize;
+
+  /// Backdrop Size option that zooms the backdrop to fill the whole details screen
+  ///
+  /// In en, this message translates to:
+  /// **'Full Screen'**
+  String get detailsBackdropFullScreen;
+
+  /// Backdrop Size option that shows the whole backdrop across the top of the details screen, fading into the page below it
+  ///
+  /// In en, this message translates to:
+  /// **'Fit'**
+  String get detailsBackdropFit;
 
   /// Setting to show or hide backdrop images while browsing library pages
   ///
@@ -26895,7 +27357,7 @@ abstract class AppLocalizations {
   /// **'Play from Server'**
   String get playFromServer;
 
-  /// Settings label on iPhone and iPad for choosing which player plays video
+  /// Settings label on iPhone, iPad and Apple TV for choosing which player plays video
   ///
   /// In en, this message translates to:
   /// **'Video player'**
@@ -26904,7 +27366,7 @@ abstract class AppLocalizations {
   /// Settings description for the video player choice, listing what the native Apple style player lacks
   ///
   /// In en, this message translates to:
-  /// **'The native Apple style player has no casting, swipe gestures, orientation lock, audio delay or PiP button'**
+  /// **'The native Apple style player has no casting, audio delay or PiP button, and its rotation lock is only in Live TV'**
   String get settingsApplePlayerUiDescription;
 
   /// Option for the regular Moonfin video player on iPhone and iPad
@@ -26942,6 +27404,594 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Docked'**
   String get playerTransportDocked;
+
+  /// Badge and detail label for a Live TV recording that was written for less than its scheduled length
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete'**
+  String get incompleteRecording;
+
+  /// How many minutes of an incomplete Live TV recording were written, out of its scheduled length with padding
+  ///
+  /// In en, this message translates to:
+  /// **'{recorded} of {expected} min'**
+  String incompleteRecordingMinutes(int recorded, int expected);
+
+  /// Detail line status: a later complete showing of the incomplete episode will be recorded
+  ///
+  /// In en, this message translates to:
+  /// **'Complete showing scheduled {dateTime}'**
+  String completeShowingScheduled(String dateTime);
+
+  /// Detail line status: a complete copy of the incomplete episode has since been recorded
+  ///
+  /// In en, this message translates to:
+  /// **'Complete copy recorded {dateTime}'**
+  String completeCopyRecorded(String dateTime);
+
+  /// Detail line status: no later complete showing of the incomplete episode was found in the guide
+  ///
+  /// In en, this message translates to:
+  /// **'No complete showing found'**
+  String get noCompleteShowingFound;
+
+  /// Action that clears the Incomplete mark on a Live TV recording for everyone on the server
+  ///
+  /// In en, this message translates to:
+  /// **'Keep as Complete'**
+  String get keepAsComplete;
+
+  /// Snackbar confirmation after Keep as Complete
+  ///
+  /// In en, this message translates to:
+  /// **'Marked as complete'**
+  String get keptAsComplete;
+
+  /// Snackbar shown when Keep as Complete fails
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to mark as complete'**
+  String get unableToKeepAsComplete;
+
+  /// Title of the Record prompt for a program that is already airing
+  ///
+  /// In en, this message translates to:
+  /// **'Record {name}'**
+  String recordPromptTitle(String name);
+
+  /// First line of the Record prompt, saying how long ago the program started
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{This showing started 1 minute ago, so the recording will miss the start.} other{This showing started {minutes} minutes ago, so the recording will miss the start.}}'**
+  String recordPromptStarted(int minutes);
+
+  /// Record prompt question when a future showing is shown below it
+  ///
+  /// In en, this message translates to:
+  /// **'Also record the future showing to get a complete recording?'**
+  String get recordPromptAlsoRecordLater;
+
+  /// Record prompt question when no future showing is known yet and Moonfin will look for one
+  ///
+  /// In en, this message translates to:
+  /// **'Also record a future showing automatically once one is found, to get a complete recording?'**
+  String get recordPromptSearchLater;
+
+  /// Label of the Record prompt card for the program that is airing now
+  ///
+  /// In en, this message translates to:
+  /// **'Now'**
+  String get recordPromptNow;
+
+  /// Label of the Record prompt card for the future showing that would also be recorded
+  ///
+  /// In en, this message translates to:
+  /// **'Future showing'**
+  String get recordPromptLater;
+
+  /// Beside the progress bar on the Record prompt's Now card
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 min already aired} other{{minutes} min already aired}}'**
+  String recordPromptAired(int minutes);
+
+  /// Caution under the future showing when it has no season and episode numbers to confirm it is the same program
+  ///
+  /// In en, this message translates to:
+  /// **'Matched by title and description only. Check it\'s the same program.'**
+  String get recordPromptUncertainMatch;
+
+  /// Caution under the future showing when its description differs from the program airing now
+  ///
+  /// In en, this message translates to:
+  /// **'The descriptions differ, so this may be a different program.'**
+  String get recordPromptDescriptionsDiffer;
+
+  /// Note under the future showing when its season and episode match the program airing now
+  ///
+  /// In en, this message translates to:
+  /// **'Same episode (S{season}E{episode})'**
+  String recordPromptSameEpisode(int season, int episode);
+
+  /// Note in the future showing's card when a recording is already scheduled for it, by anyone
+  ///
+  /// In en, this message translates to:
+  /// **'Already set to record'**
+  String get recordPromptAlreadyScheduled;
+
+  /// When the future showing airs, used in the Record Now and ... button
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get recordPromptTomorrow;
+
+  /// Record prompt choice: only record the program that is airing now
+  ///
+  /// In en, this message translates to:
+  /// **'Record Now Only'**
+  String get recordNowOnly;
+
+  /// Record prompt choice: record now and the future showing. The placeholder is a time today, Tomorrow, a weekday or a short date
+  ///
+  /// In en, this message translates to:
+  /// **'Record Now and {when}'**
+  String recordNowAnd(String when);
+
+  /// Record prompt choice when no future showing is known yet: record now and let Moonfin find a future showing
+  ///
+  /// In en, this message translates to:
+  /// **'Record Now and Future Showing'**
+  String get recordNowAndLater;
+
+  /// Record prompt choice: skip the airing now and record only the future showing. The placeholder is a time today, Tomorrow, a weekday or a short date
+  ///
+  /// In en, this message translates to:
+  /// **'Record {when} Only'**
+  String recordOnlyLater(String when);
+
+  /// Record prompt choice when no future showing is known yet: skip the airing now and let Moonfin record a future showing
+  ///
+  /// In en, this message translates to:
+  /// **'Record Future Showing Only'**
+  String get recordLaterShowingOnly;
+
+  /// Snackbar after choosing to record only the future showing
+  ///
+  /// In en, this message translates to:
+  /// **'The future showing will be recorded.'**
+  String get laterShowingOnlyRequested;
+
+  /// Snackbar when only the future showing was chosen and asking for it failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t request the future showing, so nothing will be recorded.'**
+  String get unableToRequestLaterShowingOnly;
+
+  /// Snackbar after recording now and asking for a future showing
+  ///
+  /// In en, this message translates to:
+  /// **'Recording started. A future showing will be recorded too.'**
+  String get laterShowingRequested;
+
+  /// Snackbar when the recording started but asking for a future showing failed
+  ///
+  /// In en, this message translates to:
+  /// **'Recording started, but couldn\'t request a future showing.'**
+  String get unableToRequestLaterShowing;
+
+  /// How many trailers the trailer picker lists, shown in its header
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 trailer} other{{count} trailers}}'**
+  String trailerCount(int count);
+
+  /// Fallback name in the trailer picker for a trailer the server gave no name, numbered by its place in the list
+  ///
+  /// In en, this message translates to:
+  /// **'Trailer {number}'**
+  String trailerNumber(int number);
+
+  /// Chip in the trailer picker on a trailer that has subtitles burned into the video
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitled'**
+  String get subtitled;
+
+  /// Title of the screen, and the button on a game library, for linking the user's own RomM account
+  ///
+  /// In en, this message translates to:
+  /// **'RomM account'**
+  String get rommAccount;
+
+  /// Explains what linking a RomM account does, shown above the Link button
+  ///
+  /// In en, this message translates to:
+  /// **'Link your RomM account to play from your own RomM library and keep your saves in RomM.'**
+  String get rommAccountIntro;
+
+  /// Button that starts linking a RomM account
+  ///
+  /// In en, this message translates to:
+  /// **'Link RomM account'**
+  String get rommLinkAccount;
+
+  /// Instructions above the code while a RomM link waits for approval
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to RomM and enter this code to link your account.'**
+  String get rommLinkInstructions;
+
+  /// Shown on TV beside the QR code while a RomM link waits for approval
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the QR code with your phone, or go to {url}'**
+  String rommLinkScanOrVisit(String url);
+
+  /// Button that opens the RomM approval page in the browser with the code filled in
+  ///
+  /// In en, this message translates to:
+  /// **'Open RomM'**
+  String get rommOpen;
+
+  /// Status shown while the app waits for the RomM code to be approved
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for you to approve the code in RomM...'**
+  String get rommWaitingForApproval;
+
+  /// Shown when the user's RomM account is linked
+  ///
+  /// In en, this message translates to:
+  /// **'Linked as {username}'**
+  String rommLinkedAs(String username);
+
+  /// Shown when the user's RomM account is linked and the server sent no user name
+  ///
+  /// In en, this message translates to:
+  /// **'Your RomM account is linked.'**
+  String get rommLinked;
+
+  /// Explains what Unlink does on the RomM account screen
+  ///
+  /// In en, this message translates to:
+  /// **'Unlinking stops Moonfin from using your RomM key. The key stays in RomM until you remove it from your API tokens there.'**
+  String get rommUnlinkNote;
+
+  /// Button that unlinks the user's RomM account
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get rommUnlink;
+
+  /// Error when a RomM link code ran out of time
+  ///
+  /// In en, this message translates to:
+  /// **'The code expired before it was approved. Link again to get a new one.'**
+  String get rommLinkExpired;
+
+  /// Error when the user declined the RomM link request
+  ///
+  /// In en, this message translates to:
+  /// **'The link was turned down in RomM.'**
+  String get rommLinkDenied;
+
+  /// Error when the server couldn't reach RomM while linking
+  ///
+  /// In en, this message translates to:
+  /// **'Moonfin couldn\'t reach RomM. Try again in a moment.'**
+  String get rommUnreachable;
+
+  /// Shown on the RomM account screen when the server has no RomM library
+  ///
+  /// In en, this message translates to:
+  /// **'This server has no RomM library.'**
+  String get rommNotAvailable;
+
+  /// Error when the RomM account status couldn't be loaded from the server
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your RomM account.'**
+  String get rommAccountLoadFailed;
+
+  /// Title of the row, tab and card on the details screen that lists TMDB user reviews
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get reviews;
+
+  /// Details screen section: user reviews from TMDB
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get detailSectionReviews;
+
+  /// How many reviews a title has, under the Reviews card on the details screen
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 review} other{{count} reviews}}'**
+  String spotlightReviewsCount(int count);
+
+  /// Button in an opened review that opens the review on the TMDB website
+  ///
+  /// In en, this message translates to:
+  /// **'Read on TMDB'**
+  String get readOnTmdb;
+
+  /// Second line of the Add Server button on the server screen
+  ///
+  /// In en, this message translates to:
+  /// **'By address, or with a Plex or Emby Connect account'**
+  String get addServerButtonSubtitle;
+
+  /// Subtitle of the first step of the Add Server dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you\'d like to connect.'**
+  String get addServerChooseHow;
+
+  /// Add Server dialog: what the Server Address option is for
+  ///
+  /// In en, this message translates to:
+  /// **'Jellyfin or Emby on your network or online'**
+  String get addServerAddressChoice;
+
+  /// Add Server dialog: what the Sign in with Plex option does
+  ///
+  /// In en, this message translates to:
+  /// **'Use your Plex account to find its servers'**
+  String get addServerPlexChoice;
+
+  /// Add Server dialog: help under the Connect to Server title
+  ///
+  /// In en, this message translates to:
+  /// **'The same address you\'d open in a browser, including the port.'**
+  String get addServerAddressHelp;
+
+  /// Add Server dialog: note under the address field
+  ///
+  /// In en, this message translates to:
+  /// **'Works with Jellyfin and Emby. A Plex address opens the Plex sign-in.'**
+  String get addServerDetectNote;
+
+  /// Add Server dialog: shown under the field while the typed address is being tried
+  ///
+  /// In en, this message translates to:
+  /// **'Checking {address}'**
+  String addServerChecking(String address);
+
+  /// Add Server dialog: detail under Unable to connect to server
+  ///
+  /// In en, this message translates to:
+  /// **'Check the address and port, and that the server is running.'**
+  String get addServerUnreachableDetail;
+
+  /// Add Server dialog: title once the address answered
+  ///
+  /// In en, this message translates to:
+  /// **'Server found'**
+  String get addServerFound;
+
+  /// Add Server dialog: under the server that was found
+  ///
+  /// In en, this message translates to:
+  /// **'Continue to choose who\'s signing in.'**
+  String get addServerFoundNote;
+
+  /// Add Server dialog: goes back to the address field instead of keeping the server that was found
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different address'**
+  String get addServerUseDifferentAddress;
+
+  /// Count next to the title of a music library's Artists screen
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 artist} other{{count} artists}}'**
+  String musicArtistCount(int count);
+
+  /// Count of songs, next to the Songs screen title and under a playlist
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 song} other{{count} songs}}'**
+  String musicSongCount(int count);
+
+  /// Count next to the title of a music library's Playlists screen
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 playlist} other{{count} playlists}}'**
+  String musicPlaylistCount(int count);
+
+  /// How many times a song was played, at the end of a Most Played row
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 play} other{{count} plays}}'**
+  String musicPlayCount(int count);
+
+  /// Artists screen switch: every artist, not only those credited on albums
+  ///
+  /// In en, this message translates to:
+  /// **'All Artists'**
+  String get allArtists;
+
+  /// Sort order from Z to A
+  ///
+  /// In en, this message translates to:
+  /// **'Z to A'**
+  String get libraryZToA;
+
+  /// Albums screen sort: by release year, newest first
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get musicSortYear;
+
+  /// Albums screen button that opens the genre filter
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get musicFilter;
+
+  /// Title of the genre list the Albums screen's Filter button opens
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by Genre'**
+  String get musicGenreFilterTitle;
+
+  /// Button that opens an album's details screen
+  ///
+  /// In en, this message translates to:
+  /// **'Open Album'**
+  String get openAlbum;
+
+  /// Button that opens a playlist's details screen, where its order can be changed
+  ///
+  /// In en, this message translates to:
+  /// **'Open Playlist'**
+  String get openPlaylist;
+
+  /// Songs screen button that opens the full list of songs by name
+  ///
+  /// In en, this message translates to:
+  /// **'All Songs A to Z'**
+  String get allSongsAToZ;
+
+  /// Small label over a music mix card, as in a playlist the app put together
+  ///
+  /// In en, this message translates to:
+  /// **'Mix'**
+  String get musicMix;
+
+  /// Songs screen mix card that shuffles the whole library
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get musicMixEverything;
+
+  /// Line under the Everything mix card
+  ///
+  /// In en, this message translates to:
+  /// **'300 songs at random'**
+  String get musicMixEverythingSubtitle;
+
+  /// Songs screen mix card and list of the songs played most
+  ///
+  /// In en, this message translates to:
+  /// **'Most Played'**
+  String get mostPlayed;
+
+  /// Line under the Most Played mix card
+  ///
+  /// In en, this message translates to:
+  /// **'Your top 100'**
+  String get musicMixMostPlayedSubtitle;
+
+  /// Songs screen mix card of the newest songs in the library
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh Arrivals'**
+  String get musicMixFreshArrivals;
+
+  /// Line under the Fresh Arrivals mix card
+  ///
+  /// In en, this message translates to:
+  /// **'The newest 100 songs'**
+  String get musicMixFreshArrivalsSubtitle;
+
+  /// Songs screen mix card of favorite songs that haven't been played in a while
+  ///
+  /// In en, this message translates to:
+  /// **'Rediscover'**
+  String get musicMixRediscover;
+
+  /// Line under the Rediscover mix card
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites you haven\'t played lately'**
+  String get musicMixRediscoverSubtitle;
+
+  /// Genres screen order: the genres with the most albums first
+  ///
+  /// In en, this message translates to:
+  /// **'Most Albums'**
+  String get musicSortMostAlbums;
+
+  /// Series screen: where the reader is in a series, the next unread book's number and how many books it has
+  ///
+  /// In en, this message translates to:
+  /// **'Book {index} of {total}'**
+  String bookSeriesPosition(int index, int total);
+
+  /// Book library Favorites screen header count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 favorite} other{{count} favorites}}'**
+  String bookFavoriteCount(int count);
+
+  /// Authors screen order, from Z back to A
+  ///
+  /// In en, this message translates to:
+  /// **'Z to A'**
+  String get bookSortZToA;
+
+  /// Book genres screen order: the genres with the most titles first
+  ///
+  /// In en, this message translates to:
+  /// **'Most Titles'**
+  String get bookSortMostTitles;
+
+  /// Button on a book genre that opens a random unread title from it
+  ///
+  /// In en, this message translates to:
+  /// **'Surprise Me'**
+  String get bookSurpriseMe;
+
+  /// Button on an author that plays one of their audiobooks at random
+  ///
+  /// In en, this message translates to:
+  /// **'Shuffle Audiobooks'**
+  String get bookShuffleAudiobooks;
+
+  /// Button on an author that opens their first unread book
+  ///
+  /// In en, this message translates to:
+  /// **'Start Reading'**
+  String get bookStartReading;
+
+  /// Heading over an author's books that aren't part of a series
+  ///
+  /// In en, this message translates to:
+  /// **'Other Books'**
+  String get bookOtherBooks;
+
+  /// Placeholder in the Discover search field for books
+  ///
+  /// In en, this message translates to:
+  /// **'Search Open Library'**
+  String get bookDiscoverSearchBooks;
+
+  /// Placeholder in the Discover search field for audiobooks
+  ///
+  /// In en, this message translates to:
+  /// **'Search LibriVox'**
+  String get bookDiscoverSearchAudiobooks;
+
+  /// Label over the highlighted title at the top of Discover
+  ///
+  /// In en, this message translates to:
+  /// **'Featured'**
+  String get bookDiscoverFeatured;
+
+  /// Comic reader toggle while its bars fade out on their own
+  ///
+  /// In en, this message translates to:
+  /// **'Controls hide automatically'**
+  String get bookReaderControlsAutoHide;
+
+  /// Comic reader toggle while its bars stay on screen
+  ///
+  /// In en, this message translates to:
+  /// **'Controls stay visible'**
+  String get bookReaderControlsStayVisible;
 }
 
 class _AppLocalizationsDelegate
