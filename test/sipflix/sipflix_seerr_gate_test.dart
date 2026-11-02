@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
@@ -28,6 +29,51 @@ class _NoPluginAdapter implements HttpClientAdapter {
   ) async {
     requests.add('${options.method} ${options.uri}');
     return ResponseBody.fromString('', 404);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// Delta's Emby as it answered on 2026-11-02: Moonfin plugin 2.4.0.0 with
+/// its own Seerr (request.sipflix.net, shown as "Requests").
+class _DeltaPluginAdapter implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final path = options.uri.path;
+    Map<String, dynamic>? body;
+    if (path.endsWith('/Moonfin/Ping')) {
+      body = {
+        'installed': true,
+        'version': '2.4.0.0',
+        'settingsSyncEnabled': true,
+        'serverName': 'Emby',
+        'seerrEnabled': true,
+        'seerrUrl': 'https://request.sipflix.net',
+        'jellyseerrEnabled': true,
+        'jellyseerrUrl': 'https://request.sipflix.net',
+      };
+    } else if (path.endsWith('/Moonfin/Seerr/Config')) {
+      body = {
+        'Enabled': true,
+        'Url': 'https://request.sipflix.net',
+        'DisplayName': 'Requests',
+        'Variant': 'seerr',
+        'UserEnabled': true,
+      };
+    }
+    if (body == null) return ResponseBody.fromString('', 404);
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
   }
 
   @override
@@ -89,5 +135,41 @@ void main() {
       expect(service.seerrBackendAvailable, isFalse, reason: def.key);
       expect(service.seerrAvailable, isFalse, reason: def.key);
     }
+  });
+
+  test('Delta plugin Seerr (request.sipflix.net) is vetoed on every route',
+      () async {
+    final store = PreferenceStore();
+    await store.init();
+    final plugin = PluginSyncService(
+      UserPreferences(store),
+      store,
+      dio: Dio()..httpClientAdapter = _DeltaPluginAdapter(),
+    );
+    for (final route in SipflixServers.delta.routes) {
+      for (final url in [route.url, '${route.url}/emby']) {
+        plugin.resetState(notify: false);
+        await plugin.refreshAvailability(clientAt(url));
+        expect(plugin.pluginAvailable, isTrue, reason: url);
+        expect(plugin.seerrBackendAvailable, isFalse, reason: url);
+        expect(plugin.seerrAvailable, isFalse, reason: url);
+        expect(plugin.seerrUrl, isNull, reason: url);
+      }
+    }
+  });
+
+  test('the same plugin Seerr on AlphaV2 stays available', () async {
+    final store = PreferenceStore();
+    await store.init();
+    final plugin = PluginSyncService(
+      UserPreferences(store),
+      store,
+      dio: Dio()..httpClientAdapter = _DeltaPluginAdapter(),
+    );
+    await plugin.refreshAvailability(
+      clientAt(SipflixServers.alphaV2.defaultRoute.url),
+    );
+    expect(plugin.pluginAvailable, isTrue);
+    expect(plugin.seerrBackendAvailable, isTrue);
   });
 }

@@ -12,6 +12,8 @@ import 'sipflix/sipflix_4k_policy.dart';
 import 'sipflix/sipflix_error_reporter.dart';
 import 'sipflix/sipflix_lifecycle.dart';
 import 'sipflix/sipflix_route_pin.dart';
+import 'sipflix/sipflix_servers.dart';
+import 'auth/repositories/session_repository.dart';
 import 'package:moonfin_design/moonfin_design.dart' show LiquidGlassWidgets;
 import 'package:path_provider/path_provider.dart';
 import 'package:playback_core/playback_core.dart';
@@ -862,6 +864,11 @@ void main() async {
       Sipflix4kPolicy.isDelta(
         baseUrl.replaceFirst(RegExp(r'/emby/?$', caseSensitive: false), ''),
       );
+  // Items with an unrecognised server stamp belong to the signed-in server.
+  SipflixServers.activeServerRef = () =>
+      GetIt.instance.isRegistered<SessionRepository>()
+      ? GetIt.instance<SessionRepository>().activeServerId
+      : null;
   ScrollSensitivityBinding.ensureInitialized();
 
   // Pre-warms the liquid_glass_widgets shader programs so the first glass

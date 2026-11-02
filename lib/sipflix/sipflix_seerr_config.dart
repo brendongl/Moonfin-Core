@@ -25,7 +25,7 @@ import 'sipflix_servers.dart';
 ///    `POST /api/v1/auth/media-server/provider/emby/login {username,password}`
 ///    (`/auth/jellyfin` answers "Jellyfin login is disabled", `/auth/local`
 ///    "Password sign-in is disabled").
-///  * Delta (emby2): unknown, disabled unless built with
+///  * Delta (emby2): OFF unless built with
 ///    `--dart-define=SIPFLIX_SEERR_DELTA_URL=https://...`
 ///    (and optionally `SIPFLIX_SEERR_DELTA_LOGIN=jellyfin`).
 ///  * iDuck: none.
@@ -119,6 +119,19 @@ class SipflixSeerrConfig {
       ref.replaceFirst(RegExp(r'/emby/?$', caseSensitive: false), ''),
     );
     return def == null ? null : forServerKey(def.key);
+  }
+
+  /// Whether [ref] is a Sipflix server whose Seerr the app keeps OFF, even
+  /// when the server's own Moonfin plugin offers one (Delta does: plugin
+  /// 2.4.0.0, Seerr https://request.sipflix.net, display name "Requests").
+  /// Non-Sipflix servers are left to upstream behaviour.
+  static bool vetoesSeerr(String? ref) {
+    if (debugOverride != null) return false;
+    if (ref == null || ref.isEmpty) return false;
+    final def = SipflixServers.defForRef(
+      ref.replaceFirst(RegExp(r'/emby/?$', caseSensitive: false), ''),
+    );
+    return def != null && forServerKey(def.key) == null;
   }
 
   /// Whether a server is served by direct Seerr regardless of the plugin.

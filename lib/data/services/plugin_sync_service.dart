@@ -300,7 +300,22 @@ class PluginSyncService extends ChangeNotifier {
 
   /// Sipflix fork: a server with a configured Seerr and no plugin Seerr gets
   /// the direct transport. Nothing else of the plugin is pretended.
+  ///
+  /// It also VETOES a plugin Seerr on a Sipflix server whose Seerr is not
+  /// configured in the app (Delta without `SIPFLIX_SEERR_DELTA_URL`, iDuck).
+  /// Delta's Emby has the Moonfin plugin (2.4.0.0) with its own Seerr set to
+  /// request.sipflix.net, shown as "Requests"; 2400059 followed the plugin
+  /// and exposed it although Delta Seerr was meant to be off.
   void _applySipflixDirectSeerr(MediaServerClient client) {
+    if (SipflixSeerrConfig.vetoesSeerr(client.baseUrl)) {
+      final changed = _seerrEnabled || _sipflixDirectSeerr;
+      _seerrEnabled = false;
+      _sipflixDirectSeerr = false;
+      _seerrUrl = null;
+      _seerrInfoAvailable = false;
+      if (changed) notifyListeners();
+      return;
+    }
     if (_pluginAvailable && _seerrEnabled) return;
     if (SipflixSeerrConfig.forRef(client.baseUrl) == null) return;
     _sipflixDirectSeerr = true;
@@ -764,6 +779,8 @@ class PluginSyncService extends ChangeNotifier {
   }) async {
     final token = client.accessToken;
     if (token == null || token.isEmpty) return false;
+    // Sipflix fork: no Seerr sign-in at all where the app keeps Seerr off.
+    if (SipflixSeerrConfig.vetoesSeerr(client.baseUrl)) return false;
 
     final seerrRepo = await GetIt.instance.getAsync<SeerrRepository>();
 

@@ -1408,6 +1408,12 @@ class _ContentRowsState extends State<_ContentRows>
   }
 
   void _onViewModelChanged() {
+    // Sipflix fork: the home view model outlives a session switch. While
+    // SessionKeyedHome swaps the shell, the old rows state is deactivated
+    // (still `mounted`, but with no inherited widgets), and the new shell's
+    // initState -> load() notifies it synchronously. MediaQuery.of then
+    // threw "Null check operator used on a null value" (Switch User, t2).
+    if (!mounted || MediaQuery.maybeOf(context) == null) return;
     _invalidateStaticRowHeightCache();
     _updateOffsets();
     _clearSelectionOnceEmpty();
@@ -1457,7 +1463,9 @@ class _ContentRowsState extends State<_ContentRows>
     final includeMediaBar = _isMediaBarIncluded();
     final bannerMode = _isBannerMode();
     final showInfoOverlay = _showHomeRowInfoOverlay();
-    final safeTop = MediaQuery.of(context).padding.top;
+    final media = MediaQuery.maybeOf(context);
+    if (media == null) return; // deactivated during a session switch
+    final safeTop = media.padding.top;
     final navbarIsTop = prefs.get(UserPreferences.navbarPosition) == NavbarPosition.top;
     final fullScreenRows = _fullScreenRowsEnabled(prefs);
 

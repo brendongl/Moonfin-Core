@@ -204,12 +204,15 @@ class Sipflix4kPolicy {
       'This version is above 1080p and is not available on Delta. '
       'Choose an HD version or another title.';
 
+  /// Delta, however the reference is written: record id, either route URL
+  /// (direct emby2.n2 or cdn2 emby.cdn2, pinned or switched), or the item's
+  /// own Emby `ServerId`. Unknown references fall back to the signed-in
+  /// server (see [SipflixServers.defForItemRef]).
   static bool isDelta(String? serverRef) =>
-      serverRef != null && SipflixServers.defForRef(serverRef)?.key == 'emby2';
+      SipflixServers.defForItemRef(serverRef)?.key == 'emby2';
 
   static bool prefersSmallest(String? serverRef) {
-    if (serverRef == null) return false;
-    final key = SipflixServers.defForRef(serverRef)?.key;
+    final key = SipflixServers.defForItemRef(serverRef)?.key;
     return key == 'AlphaV2' || key == 'emby2';
   }
 
@@ -258,7 +261,7 @@ class Sipflix4kPolicy {
     } catch (_) {}
     // Silo is direct-play-only. The generic resolver's terminal fallback
     // must never override the device profile's unsafe decoder veto.
-    if (SipflixServers.defForRef(serverRef ?? '')?.key == 'dumb' &&
+    if (SipflixServers.defForItemRef(serverRef)?.key == 'dumb' &&
         (fragileDecoder ?? isFragileHevcDecoder)) {
       if (_unsafeDirectCodec(streams)) return unsupportedSiloCodecMessage;
       final selected = mediaSourceId == null
@@ -352,12 +355,17 @@ class Sipflix4kPolicy {
       serverRef: serverRef,
     );
     if (options.isEmpty) return null;
+    // A 3D (side-by-side / top-bottom) file is a deliberate pick, never the
+    // default: on a 2D TV it shows two half pictures. Superman (2025) on
+    // Delta/AlphaV2 has a 3D WEBDL that is also its smallest file.
+    final flat = options.where((s) => !is3dSource(s)).toList();
+    final pool = flat.isEmpty ? options : flat;
     if (!prefersSmallest(serverRef) && identical(options, sources)) {
-      return options.first;
+      return pool.first;
     }
     Map<String, dynamic>? best;
     num bestSize = 0;
-    for (final s in options) {
+    for (final s in pool) {
       final size = s['Size'];
       if (size is! num || !size.isFinite || size <= 0) continue;
       if (best == null || size < bestSize) {
@@ -365,8 +373,22 @@ class Sipflix4kPolicy {
         bestSize = size;
       }
     }
-    return best ?? options.first;
+    return best ?? pool.first;
   }
+
+  /// Whether [source] is a stereoscopic 3D version: Emby's `Video3DFormat`,
+  /// or a 3D/SBS/TAB/MVC tag in its name or path.
+  static bool is3dSource(Map source) {
+    final format = source['Video3DFormat'];
+    if (format is String && format.isNotEmpty) return true;
+    final label = '${source['Name'] ?? ''} ${source['Path'] ?? ''}';
+    return _stereo3dLabel.hasMatch(label);
+  }
+
+  static final RegExp _stereo3dLabel = RegExp(
+    r'(^|[^a-z0-9])(3d|h-?sbs|sbs|h-?tab|h-?ou|mvc)([^a-z0-9]|$)',
+    caseSensitive: false,
+  );
 
   static bool _hasUhdVideo(Iterable<Map<String, dynamic>> streams) {
     for (final stream in streams) {

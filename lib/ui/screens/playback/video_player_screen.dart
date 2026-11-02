@@ -7873,13 +7873,16 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     // hardcoded injection it is an id we do not recognise at all.
     final server = SipflixServers.findServer(
       GetIt.instance<ServerRepository>().servers,
-      preferId: SipflixServers.defForRef(item.serverId)?.recordId,
+      preferId: SipflixServers.defForItemRef(item.serverId)?.recordId,
     );
     if (server == null) return null;
 
+    // `serverId` may also be the item JSON's own Emby ServerId (search,
+    // media bar, user views). defForItemRef resolves that form, and falls
+    // back to the signed-in server for anything it cannot place.
     final ref = item.serverId;
     final belongsToSipflix =
-        ref == server.id || SipflixServers.isSipflixServerRef(ref);
+        ref == server.id || SipflixServers.defForItemRef(ref) != null;
     return belongsToSipflix ? server : null;
   }
 

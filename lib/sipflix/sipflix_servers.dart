@@ -210,11 +210,27 @@ class SipflixServers {
     return null;
   }
 
-  /// The server whose record id or route URL [ref] is, or null.
+  /// The server whose record id, Emby/Jellyfin server Id or route URL [ref]
+  /// is, or null.
+  ///
+  /// The server Id form matters: items fetched through the search, media-bar
+  /// and user-views repositories are stamped with the item JSON's own
+  /// `ServerId` (e.g. Delta's `02582a0dd60c4ec2a5ae8989a2b7a6d9`), and the
+  /// detail screen and player inherit it through `Destinations.item`. Before
+  /// 2400060 that form resolved to nothing, so on-device Delta titles opened
+  /// from Search skipped the Delta HD-only policy and the player hid the
+  /// Server Route button.
   static SipflixServerDef? defForRef(String ref) {
     final byId = defForId(ref);
     if (byId != null) return byId;
-    if (!ref.contains('://')) return null;
+    if (!ref.contains('://')) {
+      final bare = _bareServerId(ref);
+      if (bare.isEmpty) return null;
+      for (final d in all) {
+        if (_bareServerId(d.embyServerId) == bare) return d;
+      }
+      return null;
+    }
     final normalized = normalizeServerBaseUrl(ref);
     for (final d in all) {
       if (d.routes.any((r) => normalizeServerBaseUrl(r.url) == normalized)) {
@@ -222,6 +238,26 @@ class SipflixServers {
       }
     }
     return null;
+  }
+
+  static String _bareServerId(String id) =>
+      id.trim().toLowerCase().replaceAll('-', '');
+
+  /// Returns the active session's stored server id (wired in `main.dart`).
+  /// Used only as a last resort by [defForItemRef].
+  static String? Function()? activeServerRef;
+
+  /// [defForRef], falling back to the server this box is signed in to when
+  /// [ref] names no known server at all (an empty or unrecognised stamp).
+  /// A box is signed in to exactly one Sipflix server, so an item it is
+  /// showing that carries no usable reference came from that server.
+  /// Seerr placeholders ('seerr') never resolve.
+  static SipflixServerDef? defForItemRef(String? ref) {
+    if (ref == 'seerr') return null;
+    final direct = (ref == null || ref.isEmpty) ? null : defForRef(ref);
+    if (direct != null) return direct;
+    final active = activeServerRef?.call();
+    return active == null || active.isEmpty ? null : defForRef(active);
   }
 
   /// The server [server] is a record of, by id first and address second.
