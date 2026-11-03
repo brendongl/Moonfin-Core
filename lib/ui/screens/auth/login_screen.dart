@@ -31,6 +31,7 @@ import '../../../util/platform_detection.dart';
 import '../../../util/server_url.dart';
 import '../../../util/web_diagnostics_failure.dart';
 import '../../../sipflix/sipflix_connection_manager.dart';
+import '../../../sipflix/silo_device_sign_in.dart';
 import '../../../sipflix/sipflix_servers.dart';
 import '../../../sipflix/sipflix_sign_in.dart';
 import '../../navigation/destinations.dart';
@@ -151,6 +152,18 @@ class _LoginScreenState extends State<LoginScreen> {
   Timer? _quickConnectTimer;
   String? _quickConnectCode;
   String? _quickConnectSecret;
+
+  /// Sipflix: Silo signs in with its own 8-digit device code (see
+  /// [SiloDeviceSignIn]) in the Quick Connect slot.
+  SiloDeviceSignIn? _silo;
+  SiloDeviceCode? _siloCode;
+  /// Local backstop for the code's lifetime; Silo itself answers `expired`.
+  DateTime? _siloDeadline;
+  DateTime? _siloFirstDeadline;
+  bool _siloPolling = false;
+  int _siloGeneration = 0;
+
+  bool get _isSilo => SiloDeviceSignIn.isSilo(_server);
 
   bool get _hasUsername => widget.prefillUsername != null;
   bool get _hasPassword => widget.hasPassword;
@@ -395,6 +408,10 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _startQuickConnect({bool isInitial = false}) async {
     final client = _client;
     if (client == null) return;
+    if (_isSilo) {
+      await _startSiloDeviceFlow();
+      return;
+    }
 
     try {
       final result = await client.authApi.initiateQuickConnect();
@@ -482,45 +499,201 @@ class _LoginScreenState extends State<LoginScreen> {
           serverId: _server!.id,
           secret: secret,
         );
-        if (authResult is SignInForbidden && mounted) {
-          setState(
-            () => _errorMessage = AppLocalizations.of(context).loginForbidden,
-          );
-        }
-        if (authResult is Authenticated && mounted) {
-          await _sessionRepo.switchCurrentSession(
-            serverId: authResult.serverId,
-            userId: authResult.userId,
-          );
-          if (mounted) {
-            if (!await _passesPinCheck(authResult.userId, canResetPin: true)) {
-              if (mounted && _pinResetRefused) {
-                _finishLoginWithError(
-                  AppLocalizations.of(context).pinResetFailed,
-                );
-                return;
-              }
-              // A failed PIN goes back to sign in, where another account or
-              // method can be tried.
-              if (mounted) context.go('${Destinations.login}?serverId=${_server!.id}');
-              return;
-            }
-
-            if (mounted) context.go(Destinations.home);
-          }
-        }
+        await _finishQuickConnectSignIn(authResult);
       }
     } catch (_) {}
+  }
+
+  Future<void> _finishQuickConnectSignIn(LoginState authResult) async {
+    if (authResult is SignInForbidden && mounted) {
+      setState(
+        () => _errorMessage = AppLocalizations.of(context).loginForbidden,
+      );
+    }
+    if (authResult is Authenticated && mounted) {
+      await _sessionRepo.switchCurrentSession(
+        serverId: authResult.serverId,
+        userId: authResult.userId,
+      );
+      if (mounted) {
+        if (!await _passesPinCheck(authResult.userId, canResetPin: true)) {
+          if (mounted && _pinResetRefused) {
+            _finishLoginWithError(AppLocalizations.of(context).pinResetFailed);
+            return;
+          }
+          // A failed PIN goes back to sign in, where another account or
+          // method can be tried.
+          if (mounted) {
+            context.go('${Destinations.login}?serverId=${_server!.id}');
+          }
+          return;
+        }
+
+        if (mounted) context.go(Destinations.home);
+      }
+    }
   }
 
   void _stopQuickConnect() {
     _quickConnectTimer?.cancel();
     _quickConnectTimer = null;
+    _siloGeneration++;
+    _siloPolling = false;
     if (mounted) {
       setState(() {
         _quickConnectCode = null;
         _quickConnectSecret = null;
+        _siloCode = null;
+        _siloDeadline = null;
+        _siloFirstDeadline = null;
       });
+    }
+  }
+
+  /// Sipflix: opens a Silo device sign-in request and polls it at the
+  /// interval Silo asks for. An expired, declined or used code is replaced
+  /// with a fresh one, so the screen never shows a dead code.
+  Future<void> _startSiloDeviceFlow({String? error}) async {
+    final server = _server;
+    if (server == null) return;
+    _quickConnectTimer?.cancel();
+    _quickConnectTimer = null;
+    final generation = ++_siloGeneration;
+    _siloPolling = false;
+    final silo = _silo ??= SiloDeviceSignIn(server.address);
+    try {
+      final code = await silo.start();
+      if (!mounted || generation != _siloGeneration) return;
+      setState(() {
+        _siloCode = code;
+        _siloDeadline = _siloFirstDeadline = DateTime.now().add(
+          code.expiresIn,
+        );
+        _quickConnectCode = code.userCode;
+        _quickConnectSecret = null;
+        _errorMessage = error;
+      });
+      _quickConnectTimer = SipflixLifecycle.periodic(
+        code.interval,
+        (_) => _pollSilo(generation),
+        fireOnResume: true,
+      );
+    } catch (e) {
+      if (!mounted || generation != _siloGeneration) return;
+      final l10n = AppLocalizations.of(context);
+      setState(() {
+        _siloCode = null;
+        _quickConnectCode = null;
+        _errorMessage = l10n.quickConnectUnavailable(describeError(e, l10n));
+      });
+      // Offline or Silo briefly down: try again rather than leave the
+      // screen without a code.
+      _quickConnectTimer = SipflixLifecycle.foregroundOnce(
+        const Duration(seconds: 10),
+        () {
+          if (mounted && generation == _siloGeneration) {
+            unawaited(_startSiloDeviceFlow());
+          }
+        },
+      );
+    }
+  }
+
+  Future<void> _pollSilo(int generation) async {
+    final silo = _silo;
+    final code = _siloCode;
+    final client = _client;
+    if (_siloPolling || silo == null || code == null || client == null) return;
+    if (generation != _siloGeneration) return;
+    final deadline = _siloDeadline;
+    if (deadline != null && DateTime.now().isAfter(deadline)) {
+      unawaited(_startSiloDeviceFlow());
+      return;
+    }
+    _siloPolling = true;
+    try {
+      final result = await silo.poll(code.deviceCode);
+      if (!mounted || generation != _siloGeneration) return;
+      switch (result) {
+        case SiloPollPending(:final expiresAt):
+          // An approver opened the code: Silo moved its expiry. Move ours by
+          // the same amount, measured on the server's clock.
+          final first = _siloFirstDeadline;
+          if (expiresAt != null && first != null) {
+            final moved = expiresAt.difference(code.expiresAt);
+            if (moved > Duration.zero) _siloDeadline = first.add(moved);
+          }
+        case SiloPollEnded(:final status):
+          unawaited(
+            _startSiloDeviceFlow(
+              error: status == 'denied'
+                  ? 'That sign-in was declined. Here is a new code.'
+                  : null,
+            ),
+          );
+        case SiloPollApproved(:final accessToken):
+          _quickConnectTimer?.cancel();
+          _quickConnectTimer = null;
+          await _completeSiloSignIn(client, silo, accessToken, generation);
+      }
+    } catch (_) {
+      // A network blip: the next tick polls again.
+    } finally {
+      if (generation == _siloGeneration) _siloPolling = false;
+    }
+  }
+
+  /// The person approved the Silo code. Trade the native session for a
+  /// Jellyfin token through Quick Connect, then sign in as usual.
+  Future<void> _completeSiloSignIn(
+    MediaServerClient client,
+    SiloDeviceSignIn silo,
+    String nativeToken,
+    int generation,
+  ) async {
+    try {
+      final qc = await client.authApi.initiateQuickConnect();
+      final qcCode = qc['Code'] as String?;
+      final secret = qc['Secret'] as String?;
+      if (qcCode == null || secret == null) {
+        throw const SiloSignInException('Silo did not start the sign-in');
+      }
+      await silo.approveQuickConnect(
+        nativeToken: nativeToken,
+        quickConnectCode: qcCode,
+      );
+      var authenticated = false;
+      for (var i = 0; i < 5 && !authenticated; i++) {
+        final check = await client.authApi.checkQuickConnect(secret);
+        authenticated = check['Authenticated'] as bool? ?? false;
+        if (!authenticated) {
+          await Future<void>.delayed(const Duration(seconds: 1));
+        }
+      }
+      if (!authenticated) {
+        throw const SiloSignInException('Silo did not finish the sign-in');
+      }
+      if (!mounted || generation != _siloGeneration) return;
+      final authResult = await _authRepo.authenticateWithQuickConnect(
+        client: client,
+        serverId: _server!.id,
+        secret: secret,
+      );
+      if (authResult is SignInForbidden) {
+        if (!mounted) return;
+        throw SiloSignInException(AppLocalizations.of(context).loginForbidden);
+      }
+      if (authResult is! Authenticated) {
+        throw const SiloSignInException('Silo did not finish the sign-in');
+      }
+      _stopQuickConnect();
+      await _finishQuickConnectSignIn(authResult);
+    } catch (e) {
+      if (!mounted || generation != _siloGeneration) return;
+      final reason = e is SiloSignInException
+          ? e.message
+          : 'Sign-in failed. Here is a new code.';
+      unawaited(_startSiloDeviceFlow(error: reason));
     }
   }
 
@@ -951,6 +1124,12 @@ class _LoginScreenState extends State<LoginScreen> {
   String? get _quickConnectApprovalUrl {
     final server = _server;
     final code = _quickConnectCode;
+    if (_isSilo) {
+      // Silo has no jellyfin-web: its approval page is /activate.
+      return PlatformDetection.isMobile
+          ? null
+          : _siloCode?.verificationUriComplete;
+    }
     if (PlatformDetection.isMobile ||
         server == null ||
         code == null ||
@@ -1021,12 +1200,27 @@ class _LoginScreenState extends State<LoginScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          l10n.quickConnectInstruction,
+          _isSilo
+              ? 'On your phone, open the Silo app or go to the address below, '
+                    'sign in and enter this code.'
+              : l10n.quickConnectInstruction,
           style: Theme.of(
             context,
           ).textTheme.bodyMedium?.copyWith(color: _loginForeground(0.7)),
           textAlign: TextAlign.center,
         ),
+        if (_isSilo && _siloCode != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _siloCode!.verificationUri,
+            textDirection: TextDirection.ltr,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: _loginForegroundSolid,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
         const SizedBox(height: 20),
         if (_quickConnectCode != null) ...[
           Text(
@@ -1305,6 +1499,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   String _formatCode(String code) {
+    if (code.length == 8) return SiloDeviceSignIn.formatUserCode(code);
     if (code.length == 6) return '${code.substring(0, 3)} ${code.substring(3)}';
     return code;
   }
