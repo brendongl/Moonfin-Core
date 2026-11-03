@@ -29,12 +29,15 @@ void main() {
     await authStore.init();
   });
 
-  test('a genuinely fresh install (no stored servers) injects the stub', () async {
-    await SipflixServers.injectOrMigrate(authStore);
-    final injected = authStore.getServer(SipflixServers.serverId);
-    expect(injected, isNotNull);
-    expect(injected!.name, SipflixServers.unsignedName);
-  });
+  test(
+    'a genuinely fresh install (no stored servers) injects the stub',
+    () async {
+      await SipflixServers.injectOrMigrate(authStore);
+      final injected = authStore.getServer(SipflixServers.serverId);
+      expect(injected, isNotNull);
+      expect(injected!.name, SipflixServers.alphaV2.name);
+    },
+  );
 
   test('a stored Silo record from an older build is renamed to Silo', () async {
     await authStore.putServer(
@@ -63,26 +66,36 @@ void main() {
       await SipflixServers.injectOrMigrate(authStore);
 
       final injected = authStore.getServer(SipflixServers.serverId);
-      expect(injected, isNotNull, reason: 'Sipflix server must be injected '
-          'even when a non-Sipflix server is already stored');
-      expect(injected!.name, SipflixServers.unsignedName);
+      expect(
+        injected,
+        isNotNull,
+        reason:
+            'Sipflix server must be injected '
+            'even when a non-Sipflix server is already stored',
+      );
+      expect(injected!.name, SipflixServers.alphaV2.name);
       // The unrelated server must be left alone.
       expect(authStore.getServer('some-jellyfin-id'), isNotNull);
     },
   );
 
   test(
-    'a box already signed in to a different Sipflix server (Delta/iDuck, '
-    'its own record id) does not get a duplicate AlphaV2 stub',
+    'a box already signed in to a different Sipflix server (Delta, its own '
+    'record id) keeps that record untouched and gains the other three',
     () async {
-      final deltaDef = SipflixServers.all.firstWhere((d) => d.key != 'AlphaV2');
-      await authStore.putServer(deltaDef.toRecord());
+      final deltaRecord = SipflixServers.delta.toRecord(
+        address: SipflixServers.delta.routes[1].url,
+      );
+      await authStore.putServer(deltaRecord);
 
       await SipflixServers.injectOrMigrate(authStore);
 
-      // No AlphaV2 stub should have been created alongside the real one.
-      expect(authStore.getServer(SipflixServers.serverId), isNull);
-      expect(authStore.getServer(deltaDef.recordId), isNotNull);
+      expect(authStore.getServers(), hasLength(4));
+      expect(
+        authStore.getServer(SipflixServers.delta.recordId)!.address,
+        deltaRecord.address,
+      );
+      expect(authStore.getServer(SipflixServers.serverId), isNotNull);
     },
   );
 
@@ -134,8 +147,13 @@ void main() {
 
       // Assert: the Sipflix server must come back, not stay permanently gone.
       final injected = authStore.getServer(SipflixServers.serverId);
-      expect(injected, isNotNull, reason: 'pre-fix this stayed null forever '
-          'because Jellyfin kept getServers() non-empty');
+      expect(
+        injected,
+        isNotNull,
+        reason:
+            'pre-fix this stayed null forever '
+            'because Jellyfin kept getServers() non-empty',
+      );
     },
   );
 }

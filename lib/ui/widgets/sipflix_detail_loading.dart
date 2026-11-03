@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../auth/repositories/server_repository.dart';
+import '../../auth/repositories/session_repository.dart';
 import '../../sipflix/sipflix_connection_manager.dart';
 import '../../sipflix/sipflix_servers.dart';
 import 'playback/player_loading_overlay.dart';
@@ -54,7 +55,12 @@ class _SipflixDetailLoadingState extends State<SipflixDetailLoading> {
   String? get _routeLabel {
     final getIt = GetIt.instance;
     if (!getIt.isRegistered<ServerRepository>()) return null;
-    final server = SipflixServers.findServer(getIt<ServerRepository>().servers);
+    final server = SipflixServers.findServer(
+      getIt<ServerRepository>().servers,
+      preferId: getIt.isRegistered<SessionRepository>()
+          ? getIt<SessionRepository>().activeServerId
+          : null,
+    );
     if (server == null) return null;
     return SipflixConnectionManager.currentRoute(server).label;
   }

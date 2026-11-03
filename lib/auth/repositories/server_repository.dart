@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../data/services/client_certificate_service.dart';
 import '../../data/services/media_server_client_factory.dart';
+import '../../sipflix/sipflix_servers.dart';
 import '../../util/server_url.dart';
 import '../models/server.dart';
 import '../models/server_addition_state.dart';
@@ -100,6 +101,13 @@ class ServerRepository {
     if (stored.isNotEmpty && _servers.isEmpty) {
       _servers.addAll(stored);
     }
+
+    // Sipflix: every server list reads this one, so order it here — AlphaV2,
+    // Delta, iDuck, Silo, then anything else in stored order.
+    final ordered = SipflixServers.inListOrder(_servers);
+    _servers
+      ..clear()
+      ..addAll(ordered);
   }
 
   Server? getServer(String serverId) {

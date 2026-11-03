@@ -5,6 +5,7 @@ import '../auth/models/server.dart';
 import '../auth/store/authentication_store.dart';
 import '../util/server_url.dart';
 import 'sipflix_4k_policy.dart';
+import 'sipflix_route_pin.dart';
 
 /// A selectable connection route for a Sipflix server. Every route of one
 /// server fronts the SAME backend (verified: same Emby server Id), so switching
@@ -70,9 +71,10 @@ class SipflixServerDef {
 /// Sipflix: the hardcoded Emby servers. A box is signed in to exactly one of
 /// them at a time, because favourites and watch history live on the server.
 ///
-/// The AlphaV2 record is injected on first launch so customers never see an
-/// empty "Add Server" screen; signing in finds which server holds the account
-/// (see `SipflixSignIn`) and swaps the stored record for that server's.
+/// A record for every server is made on launch ([SipflixServers.injectOrMigrate])
+/// so customers never see an empty "Add Server" screen and every server list
+/// offers all of them; signing in finds which server holds the account (see
+/// `SipflixSignIn`) and makes that one the active session.
 class SipflixServers {
   SipflixServers._();
 
@@ -106,9 +108,6 @@ class SipflixServers {
   static const String cdnUrl = 'https://emby.alphacdn1.sipflix.net';
   static const String cdn2Url = 'https://nebula.cdn2.d-crypt.io';
   static const String directUrl = 'https://emby.n2.d-crypt.io';
-
-  /// The name the server record carries until someone signs in.
-  static const String unsignedName = 'Sipflix';
 
   /// The URL new installs default to (AlphaV2 CDN 1).
   static const String serverUrl = cdnUrl;
@@ -283,7 +282,8 @@ class SipflixServers {
       defForServer(server) != null;
 
   /// The Sipflix server among [servers], by id first and address second.
-  /// A box holds one at a time; [preferId] breaks a tie if it ever holds more.
+  /// A box holds a record for every server, so callers that mean "the server
+  /// this box is signed in to" must pass the active server id as [preferId].
   static Server? findServer(List<Server> servers, {String? preferId}) {
     if (preferId != null) {
       for (final s in servers) {
@@ -312,53 +312,99 @@ class SipflixServers {
   /// iDuck get route switching and playback reports too.
   static bool isSipflixServerRef(String ref) => defForRef(ref) != null;
 
-  /// Inject the hardcoded server on first launch, and (exactly once) repoint any
-  /// pre-CDN install to the CDN 1 default. The one-time flag is critical now that
-  /// the route toggle exists: after the migration runs we must NEVER auto-change
-  /// the address again, or a user who selects Direct would be bounced back to
-  /// CDN 1 on the next launch. The saved login/token survives a repoint because
-  /// [AuthenticationStore.putServer] preserves the existing `users` key.
+  /// Where [server] sits in every server list: AlphaV2, Delta, iDuck, Silo,
+  /// then anything that is not ours.
+  static int listRank(Server server) {
+    final def = defForServer(server);
+    return def == null ? all.length : all.indexOf(def);
+  }
+
+  /// [servers] in list order ([listRank]), keeping the stored order between
+  /// records of equal rank.
+  static List<Server> inListOrder(Iterable<Server> servers) {
+    final indexed = servers.toList().asMap().entries.toList()
+      ..sort((a, b) {
+        final byRank = listRank(a.value).compareTo(listRank(b.value));
+        return byRank != 0 ? byRank : a.key.compareTo(b.key);
+      });
+    return [for (final e in indexed) e.value];
+  }
+
+  /// The address a new record for [def] starts on: the route pinned for that
+  /// server when there is one, its default route otherwise.
+  static String _initialAddress(SipflixServerDef def, SharedPreferences prefs) {
+    final pinned = SipflixRoutePin.storedPin(prefs, def.recordId);
+    for (final route in def.routes) {
+      if (route.id == pinned) return route.url;
+    }
+    return def.defaultRoute.url;
+  }
+
+  /// Make sure the store holds a record for every hardcoded server, so every
+  /// server list (the sidebar's Switch User dialog, Saved Servers, Switch
+  /// server) offers all four, not only those this box has signed in to.
+  ///
+  /// A server counts as present when any record is it by id OR by address
+  /// ([defForServer]), so a record an older build made under another id is
+  /// never duplicated. Existing records keep their address, users and tokens;
+  /// only the name of a record carrying our own id is corrected. Returns
+  /// whether anything was written.
+  static Future<bool> ensureAllRecords(
+    AuthenticationStore store, [
+    SharedPreferences? prefs,
+  ]) async {
+    final p = prefs ?? await SharedPreferences.getInstance();
+    var changed = false;
+    final stored = store.getServers();
+
+    // Records persist the name they were created with: builds before 1.2.4
+    // stored Silo as "Sipflix DUMB", and the unsigned AlphaV2 stub was
+    // "Sipflix". Listed beside the others, each shows its real name.
+    for (final server in stored) {
+      final def = defForId(server.id);
+      if (def != null && server.name != def.name) {
+        await store.putServer(server.copyWith(name: def.name));
+        changed = true;
+      }
+    }
+
+    for (final def in all) {
+      if (stored.any((s) => defForServer(s) == def)) continue;
+      await store.putServer(def.toRecord(address: _initialAddress(def, p)));
+      changed = true;
+    }
+    return changed;
+  }
+
+  /// Make sure every hardcoded server has a record ([ensureAllRecords]), and
+  /// (exactly once) repoint any pre-CDN AlphaV2 install to the CDN 1 default.
+  /// The one-time flag is critical now that the route toggle exists: after the
+  /// migration runs we must NEVER auto-change the address again, or a user who
+  /// selects Direct would be bounced back to CDN 1 on the next launch. The
+  /// saved login/token survives a repoint because [AuthenticationStore.putServer]
+  /// preserves the existing `users` key.
   static Future<void> injectOrMigrate(AuthenticationStore store) async {
     final prefs = await SharedPreferences.getInstance();
 
-    // Records persist the name they were created with; builds before 1.2.4
-    // stored Silo as "Sipflix DUMB", which sign-in screens still showed.
-    final silo = store.getServer(dumb.recordId);
-    if (silo != null && silo.name != dumb.name) {
-      await store.putServer(silo.copyWith(name: dumb.name));
-    }
-
+    // Read before the records are made: a box with no AlphaV2 record of its
+    // own (fresh install, or one that only ever had Delta/iDuck/Silo) has
+    // nothing to repoint.
     final existing = store.getServer(serverId);
 
+    // Sipflix (2400065): this used to inject only the AlphaV2 stub, and only
+    // when no Sipflix record existed at all. Delta, iDuck and Silo records
+    // were made only by signing in through Settings > Switch server, so the
+    // sidebar's server list on an upgraded box showed AlphaV2 alone. It also
+    // re-adds everything after Sign Out All, even on a box that keeps an
+    // unrelated (e.g. Jellyfin) record.
+    await ensureAllRecords(store, prefs);
+
     if (existing == null) {
-      // Sipflix: this used to be `store.getServers().isEmpty`, which also
-      // skipped injection whenever ANY server record existed — including a
-      // non-Sipflix one (e.g. a test box's "Jellyfin" entry). Combined with
-      // Sign Out All deleting every stored server (user_menu_dialog.dart
-      // `_signOutAll`), a box that also had a lingering Jellyfin record was
-      // left with zero Sipflix servers forever: `existing` stays null on
-      // every future launch, but the old `isEmpty` guard never re-added it
-      // because Jellyfin kept `getServers()` non-empty. The real question is
-      // whether a Sipflix server record already exists under some OTHER id
-      // (signed in to Delta/iDuck directly) — only then should re-injecting
-      // the AlphaV2 stub be skipped.
-      if (!store.getServers().any(isSipflixServerRecord)) {
-        // Not "AlphaV2" yet: signing in decides the server, and a customer
-        // whose account is on Delta should not be told they are joining
-        // AlphaV2. Sign-in renames the record to wherever it lands.
-        await store.putServer(alphaV2.toRecord().copyWith(name: unsignedName));
-      }
-      // Fresh install is already on the CDN 1 default; lock migration so a later
-      // toggle to Direct is honoured. A box signed in to Delta or iDuck lands
-      // here too, and must be left exactly as it is.
+      // Fresh install is already on the CDN 1 default; lock migration so a
+      // later toggle to Direct is honoured. A box signed in to Delta or iDuck
+      // lands here too, and its route must be left exactly as it is.
       await prefs.setBool(_routeMigratedKey, true);
       return;
-    }
-
-    // Single-server builds named the record "Sipflix". Show the real name
-    // once an account is on it.
-    if (existing.name != alphaV2.name && store.getUsers(serverId).isNotEmpty) {
-      await store.putServer(existing.copyWith(name: alphaV2.name));
     }
 
     if (prefs.getBool(_routeMigratedKey) == true)

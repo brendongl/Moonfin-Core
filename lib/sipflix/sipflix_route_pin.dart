@@ -43,6 +43,11 @@ class SipflixRoutePin {
     _loaded = true;
   }
 
+  /// The route pinned for [serverRef] in [prefs], read directly (before
+  /// [load] has run, e.g. while startup makes the server records).
+  static String? storedPin(SharedPreferences prefs, String serverRef) =>
+      decode(prefs.getString(prefsKey))[keyFor(serverRef)];
+
   /// Parses the stored value. Anything unreadable means "no pins".
   @visibleForTesting
   static Map<String, String> decode(String? raw) {

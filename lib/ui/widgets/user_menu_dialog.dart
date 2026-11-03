@@ -25,6 +25,7 @@ import 'navigation_layout.dart';
 import 'overlay_sheet.dart';
 import '../../sipflix/sipflix_credential_vault.dart';
 import '../../sipflix/sipflix_servers.dart';
+import '../../sipflix/sipflix_sign_in.dart' show sipflixSwitchSignInRoute;
 import 'pin_entry_dialog.dart';
 import 'remote_control_dialog.dart';
 import 'settings/settings_panel.dart';
@@ -55,6 +56,49 @@ class _StoredAccount {
   const _StoredAccount({required this.server, required this.user});
 }
 
+/// One card in the Switch User dialog: a stored account, or (Sipflix) a
+/// hardcoded server this box holds no account on, which opens its sign-in.
+class SwitchUserEntry<A> {
+  final A? account;
+  final SipflixServerDef? signIn;
+  const SwitchUserEntry.account(A this.account) : signIn = null;
+  const SwitchUserEntry.signIn(SipflixServerDef this.signIn) : account = null;
+}
+
+/// Sipflix (2400065): the Switch User cards, in list order. Every account
+/// (grouped by server: AlphaV2, Delta, iDuck, Silo, then anything else),
+/// plus a sign-in card for each Sipflix server none of the accounts is on,
+/// so the sidebar always offers all four servers.
+List<SwitchUserEntry<A>> switchUserEntries<A>(
+  List<A> accounts,
+  Server Function(A) serverOf,
+) {
+  final covered = <SipflixServerDef>{
+    for (final a in accounts)
+      if (SipflixServers.defForServer(serverOf(a)) case final def?) def,
+  };
+  final ranked =
+      <(int, int, SwitchUserEntry<A>)>[
+        for (var i = 0; i < accounts.length; i++)
+          (
+            SipflixServers.listRank(serverOf(accounts[i])),
+            i,
+            SwitchUserEntry.account(accounts[i]),
+          ),
+        for (final def in SipflixServers.all)
+          if (!covered.contains(def))
+            (
+              SipflixServers.all.indexOf(def),
+              accounts.length,
+              SwitchUserEntry<A>.signIn(def),
+            ),
+      ]..sort((a, b) {
+        final byRank = a.$1.compareTo(b.$1);
+        return byRank != 0 ? byRank : a.$2.compareTo(b.$2);
+      });
+  return [for (final r in ranked) r.$3];
+}
+
 class _AccountDialog extends StatefulWidget {
   const _AccountDialog();
 
@@ -70,6 +114,7 @@ class _AccountDialogState extends State<_AccountDialog> {
   final _sessionRepo = GetIt.instance<SessionRepository>();
 
   final _accounts = <_StoredAccount>[];
+  List<SwitchUserEntry<_StoredAccount>> _entries = const [];
 
   bool _busy = false;
 
@@ -98,7 +143,26 @@ class _AccountDialogState extends State<_AccountDialog> {
       _accounts
         ..clear()
         ..addAll(loaded);
+      _entries = switchUserEntries(loaded, (a) => a.server);
     });
+  }
+
+  /// Sipflix: a server this box has no account on. Opens that server's own
+  /// sign-in (password, Quick Connect, or Silo's 8-digit code) in Switch
+  /// server mode, so BACK returns to the session still running.
+  Future<void> _signInTo(SipflixServerDef def) async {
+    if (_busy) return;
+    final router = GoRouter.of(context);
+    if (_authStore.getServer(def.recordId) == null &&
+        !_serverRepo.servers.any(
+          (s) => SipflixServers.defForServer(s) == def,
+        )) {
+      await _authStore.putServer(def.toRecord());
+      await _serverRepo.loadStoredServers();
+    }
+    if (!mounted) return;
+    Navigator.of(context).pop();
+    router.go(sipflixSwitchSignInRoute(def));
   }
 
   bool _isActive(_StoredAccount account) {
@@ -291,7 +355,9 @@ class _AccountDialogState extends State<_AccountDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final focusColor = Theme.of(context).colorScheme.primary;
-    final activeIndex = _accounts.indexWhere(_isActive);
+    final activeIndex = _entries.indexWhere(
+      (e) => e.account != null && _isActive(e.account!),
+    );
     final initialAccountFocusIndex = activeIndex >= 0 ? activeIndex : 0;
 
     return Dialog(
@@ -306,7 +372,9 @@ class _AccountDialogState extends State<_AccountDialog> {
         decoration: BoxDecoration(
           color: AppColorScheme.surface.withValues(alpha: 0.9),
           borderRadius: AppRadius.circular(20),
-          border: Border.fromBorderSide(ThemeRegistry.active.borders.chipBorder),
+          border: Border.fromBorderSide(
+            ThemeRegistry.active.borders.chipBorder,
+          ),
         ),
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: SingleChildScrollView(
@@ -331,7 +399,9 @@ class _AccountDialogState extends State<_AccountDialog> {
                     if (!PlatformDetection.isTV)
                       _CircleActionButton(
                         icon: Icons.close,
-                        onPressed: _busy ? null : () => Navigator.of(context).pop(),
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.of(context).pop(),
                         focusColor: focusColor,
                       ),
                   ],
@@ -349,22 +419,45 @@ class _AccountDialogState extends State<_AccountDialog> {
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       final cards = <Widget>[
-                        for (var index = 0; index < _accounts.length; index++) ...[
+                        for (
+                          var index = 0;
+                          index < _entries.length;
+                          index++
+                        ) ...[
                           if (index > 0) const SizedBox(width: 20),
-                          _AccountCard(
-                            username: _accounts[index].user.name,
-                            serverName: _accounts[index].server.name,
-                            avatarUrl: _avatarUrl(_accounts[index]),
-                            active: _isActive(_accounts[index]),
-                            autofocus: index == initialAccountFocusIndex,
-                            onTap: _busy ? null : () => _switchAccount(_accounts[index]),
-                            focusColor: focusColor,
-                          ),
+                          if (_entries[index].account case final account?)
+                            _AccountCard(
+                              username: account.user.name,
+                              serverName: account.server.name,
+                              avatarUrl: _avatarUrl(account),
+                              active: _isActive(account),
+                              autofocus: index == initialAccountFocusIndex,
+                              onTap: _busy
+                                  ? null
+                                  : () => _switchAccount(account),
+                              focusColor: focusColor,
+                            )
+                          else
+                            _AddUserCard(
+                              key: ValueKey(
+                                'switch-user-signin-${_entries[index].signIn!.key}',
+                              ),
+                              label: _entries[index].signIn!.name,
+                              subtitle: l10n.signIn,
+                              icon: Icons.login_rounded,
+                              autofocus:
+                                  activeIndex < 0 &&
+                                  index == initialAccountFocusIndex,
+                              onTap: _busy
+                                  ? null
+                                  : () => _signInTo(_entries[index].signIn!),
+                              focusColor: focusColor,
+                            ),
                         ],
-                        if (_accounts.isNotEmpty) const SizedBox(width: 20),
+                        if (_entries.isNotEmpty) const SizedBox(width: 20),
                         _AddUserCard(
                           label: l10n.addUser,
-                          autofocus: _accounts.isEmpty,
+                          autofocus: _entries.isEmpty,
                           onTap: _busy ? null : _addUser,
                           focusColor: focusColor,
                         ),
@@ -373,7 +466,9 @@ class _AccountDialogState extends State<_AccountDialog> {
                       return SingleChildScrollView(
                         scrollDirection: Axis.horizontal,
                         child: ConstrainedBox(
-                          constraints: BoxConstraints(minWidth: constraints.maxWidth),
+                          constraints: BoxConstraints(
+                            minWidth: constraints.maxWidth,
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: cards,
@@ -397,26 +492,26 @@ class _AccountDialogState extends State<_AccountDialog> {
                         ),
                       )
                     : (_sipflixHidesSelectServer
-                        ? SizedBox(
-                            width: double.infinity,
-                            child: _ActionButton(
-                              label: l10n.signOut,
-                              onPressed: _busy ? null : _signOutCurrent,
-                              focusColor: focusColor,
-                            ),
-                          )
-                        : _buildPairedActionButtons(
-                            first: _ActionButton(
-                              label: l10n.selectServer,
-                              onPressed: _busy ? null : _changeServer,
-                              focusColor: focusColor,
-                            ),
-                            second: _ActionButton(
-                              label: l10n.signOut,
-                              onPressed: _busy ? null : _signOutCurrent,
-                              focusColor: focusColor,
-                            ),
-                          )),
+                          ? SizedBox(
+                              width: double.infinity,
+                              child: _ActionButton(
+                                label: l10n.signOut,
+                                onPressed: _busy ? null : _signOutCurrent,
+                                focusColor: focusColor,
+                              ),
+                            )
+                          : _buildPairedActionButtons(
+                              first: _ActionButton(
+                                label: l10n.selectServer,
+                                onPressed: _busy ? null : _changeServer,
+                                focusColor: focusColor,
+                              ),
+                              second: _ActionButton(
+                                label: l10n.signOut,
+                                onPressed: _busy ? null : _signOutCurrent,
+                                focusColor: focusColor,
+                              ),
+                            )),
               ),
               if (_accounts.length > 1) ...[
                 const SizedBox(height: 8),
@@ -464,9 +559,9 @@ class _AccountDialogState extends State<_AccountDialog> {
                       label: l10n.quickConnect,
                       onPressed: _busy
                           ? null
-                          : () => Navigator.of(
-                              context,
-                            ).pop(_AccountDialogAction.quickConnect),
+                          : () =>
+                                Navigator.of(context)
+                                    .pop(_AccountDialogAction.quickConnect),
                       focusColor: focusColor,
                     ),
                     second: _ActionButton(
@@ -792,7 +887,9 @@ class _ActionButtonState extends State<_ActionButton> {
                     ? (_focused
                           ? focusBorder.copyWith(color: widget.focusColor)
                           : baseBorder.copyWith(
-                              color: AppColorScheme.onSurface.withValues(alpha: 0.12),
+                              color: AppColorScheme.onSurface.withValues(
+                                alpha: 0.12,
+                              ),
                             ))
                     : baseBorder.copyWith(
                         color: AppColorScheme.onSurface.withValues(alpha: 0.08),
@@ -816,7 +913,9 @@ class _ActionButtonState extends State<_ActionButton> {
                   fontSize: 17,
                   fontWeight: FontWeight.w500,
                   color: enabled
-                      ? (_focused ? widget.focusColor : AppColorScheme.onSurface)
+                      ? (_focused
+                            ? widget.focusColor
+                            : AppColorScheme.onSurface)
                       : AppColorScheme.onSurface.withValues(alpha: 0.45),
                 ),
               ),
@@ -928,7 +1027,9 @@ class _AccountCardState extends State<_AccountCard> {
                     child: _avatarFailed || widget.avatarUrl == null
                         ? Icon(
                             Icons.person,
-                            color: AppColorScheme.onSurface.withValues(alpha: 0.55),
+                            color: AppColorScheme.onSurface.withValues(
+                              alpha: 0.55,
+                            ),
                             size: 68,
                           )
                         : Image.network(
@@ -941,16 +1042,19 @@ class _AccountCardState extends State<_AccountCard> {
                             ),
                             errorBuilder: (_, _, _) {
                               if (!_avatarFailed) {
-                                WidgetsBinding.instance
-                                    .addPostFrameCallback((_) {
-                                      if (mounted) {
-                                        setState(() => _avatarFailed = true);
-                                      }
-                                    });
+                                WidgetsBinding.instance.addPostFrameCallback((
+                                  _,
+                                ) {
+                                  if (mounted) {
+                                    setState(() => _avatarFailed = true);
+                                  }
+                                });
                               }
                               return Icon(
                                 Icons.person,
-                                color: AppColorScheme.onSurface.withValues(alpha: 0.55),
+                                color: AppColorScheme.onSurface.withValues(
+                                  alpha: 0.55,
+                                ),
                                 size: 68,
                               );
                             },
@@ -1002,12 +1106,17 @@ class _AccountCardState extends State<_AccountCard> {
 
 class _AddUserCard extends StatefulWidget {
   final String label;
+  final String? subtitle;
+  final IconData icon;
   final bool autofocus;
   final VoidCallback? onTap;
   final Color focusColor;
 
   const _AddUserCard({
+    super.key,
     required this.label,
+    this.subtitle,
+    this.icon = Icons.add,
     required this.autofocus,
     required this.onTap,
     required this.focusColor,
@@ -1039,10 +1148,10 @@ class _AddUserCardState extends State<_AddUserCard> {
   Widget build(BuildContext context) {
     final borderColor = _focused
         ? widget.focusColor
-      : AppColorScheme.onSurface.withValues(alpha: 0.25);
+        : AppColorScheme.onSurface.withValues(alpha: 0.25);
     final bg = _focused
         ? widget.focusColor.withValues(alpha: 0.14)
-      : AppColorScheme.onSurface.withValues(alpha: 0.06);
+        : AppColorScheme.onSurface.withValues(alpha: 0.06);
 
     return Focus(
       focusNode: _focusNode,
@@ -1085,7 +1194,7 @@ class _AddUserCardState extends State<_AddUserCard> {
                     border: Border.all(color: borderColor, width: 3),
                   ),
                   child: Icon(
-                    Icons.add,
+                    widget.icon,
                     size: 48,
                     color: _focused
                         ? widget.focusColor
@@ -1104,6 +1213,19 @@ class _AddUserCardState extends State<_AddUserCard> {
                     color: AppColorScheme.onSurface,
                   ),
                 ),
+                if (widget.subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    widget.subtitle!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: AppColorScheme.onSurface.withValues(alpha: 0.45),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
