@@ -30,6 +30,8 @@ import 'seerr_discover_view_model.dart';
 import 'seerr_media_detail_view_model.dart';
 import '../models/upcoming_episode_info.dart';
 import '../services/upcoming_episode_service.dart';
+import '../../sipflix/sipflix_seerr_library_resolver.dart';
+import '../../sipflix/sipflix_servers.dart';
 
 enum CollectionSortOption {
   server,
@@ -651,8 +653,113 @@ class ItemDetailViewModel extends ChangeNotifier {
     final seerr = _seerr;
     if (_isSeerrOnly && _seerrResolvedLibraryId == null && seerr != null) {
       _seerrResolvedLibraryId = _libraryIdFromSeerr(seerr.state);
+      // Sipflix: a Plex-mode Seerr never sends a jellyfin id, so a title that
+      // turns available while the page is open is looked up by provider id.
+      if (_seerrResolvedLibraryId == null &&
+          _state == ItemDetailState.ready &&
+          seerrLibraryCopyExpected &&
+          !_seerrLibraryLookupRunning) {
+        unawaited(findSeerrLibraryCopy());
+      }
     }
     notifyListeners();
+  }
+
+  /// Sipflix: whether Seerr reports this Seerr-only title as (partially)
+  /// available, so a library copy should exist on the active server.
+  bool get seerrLibraryCopyExpected {
+    final info = _seerr?.state.mediaInfo;
+    return SipflixSeerrLibraryResolver.isAvailable(
+      status: info?.status,
+      status4k: info?.status4k,
+    );
+  }
+
+  bool _seerrLibraryLookupRunning = false;
+  bool get seerrLibraryLookupRunning => _seerrLibraryLookupRunning;
+
+  /// Sipflix: looks the Seerr title up on the active server and, when found,
+  /// swaps this page for the library item (the screen watches
+  /// [seerrResolvedLibraryId]). Returns whether a copy was found. [force]
+  /// retries a recent miss, for the page's Play button.
+  Future<bool> findSeerrLibraryCopy({bool force = false}) async {
+    final seerr = _seerr;
+    if (seerr == null || _isDisposed) return false;
+    if (_seerrResolvedLibraryId != null) return true;
+    _seerrLibraryLookupRunning = true;
+    notifyListeners();
+    String? id;
+    try {
+      id = await _resolveSeerrLibraryId(seerr.state, force: force);
+    } finally {
+      _seerrLibraryLookupRunning = false;
+    }
+    if (_isDisposed) return id != null;
+    if (id != null) _seerrResolvedLibraryId = id;
+    notifyListeners();
+    return id != null;
+  }
+
+  /// Seerr's own jellyfin id when it has one (upstream), otherwise, for an
+  /// available title, a provider-id lookup on the server this page talks to.
+  Future<String?> _resolveSeerrLibraryId(
+    SeerrMediaDetailState state, {
+    bool force = false,
+  }) async {
+    final direct = _libraryIdFromSeerr(state);
+    if (direct != null) return direct;
+    final info = state.mediaInfo;
+    if (state.tmdbId == 0 ||
+        !SipflixSeerrLibraryResolver.isAvailable(
+          status: info?.status,
+          status4k: info?.status4k,
+        )) {
+      return null;
+    }
+    final serverRef = _client.baseUrl;
+    final serverKey = SipflixServers.defForRef(serverRef)?.key ?? serverRef;
+    try {
+      return await SipflixSeerrLibraryResolver.instance
+          .resolve(
+            cacheKey: '$serverKey|${_client.userId ?? ''}',
+            fetch: _fetchLibraryItems,
+            isTv: state.isTv,
+            tmdbId: state.tmdbId,
+            tvdbId: state.externalIds?.tvdbId ?? info?.tvdbId,
+            imdbId: state.externalIds?.imdbId,
+            title: state.displayTitle,
+            mediaUrl: info?.mediaUrl ?? info?.mediaUrl4k,
+            serverRef: serverRef,
+            force: force,
+          )
+          .timeout(const Duration(seconds: 12));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> _fetchLibraryItems({
+    List<String>? ids,
+    String? anyProviderIdEquals,
+    String? searchTerm,
+    required List<String> types,
+  }) async {
+    final response = await _client.itemsApi.getItems(
+      ids: ids,
+      anyProviderIdEquals: anyProviderIdEquals,
+      searchTerm: searchTerm,
+      includeItemTypes: types,
+      recursive: true,
+      fields: 'ProviderIds,MediaSources,Path',
+      limit: 50,
+      enableTotalRecordCount: false,
+    );
+    final items = response['Items'];
+    if (items is! List) return const [];
+    return items
+        .whereType<Map>()
+        .map((m) => m.cast<String, dynamic>())
+        .toList();
   }
 
   // Seerr hands back the media server's own id for a title it knows is there.
@@ -779,7 +886,16 @@ class ItemDetailViewModel extends ChangeNotifier {
 
     // Nothing else is set for a title already in the library, so the screen
     // stays on its loading state until it has swapped itself out.
-    final libraryId = _libraryIdFromSeerr(state);
+    // Sipflix: also resolves an available title Seerr gave no jellyfin id
+    // for (request.sipflix.net is a Plex-mode Seerr), on the active server.
+    _seerrLibraryLookupRunning = true;
+    final String? libraryId;
+    try {
+      libraryId = await _resolveSeerrLibraryId(state);
+    } finally {
+      _seerrLibraryLookupRunning = false;
+    }
+    if (_isDisposed) return;
     if (libraryId != null) {
       _seerrResolvedLibraryId = libraryId;
       notifyListeners();

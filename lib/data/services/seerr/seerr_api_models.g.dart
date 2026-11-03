@@ -630,6 +630,9 @@ SeerrMediaInfo _$SeerrMediaInfoFromJson(Map<String, dynamic> json) =>
           .toList(),
       jellyfinMediaId: json['jellyfinMediaId'] as String?,
       jellyfinMediaId4k: json['jellyfinMediaId4k'] as String?,
+      mediaUrl: json['mediaUrl'] as String?,
+      mediaUrl4k: json['mediaUrl4k'] as String?,
+      ratingKey: SeerrMediaInfo._looseString(json['ratingKey']),
     );
 
 Map<String, dynamic> _$SeerrMediaInfoToJson(SeerrMediaInfo instance) =>
@@ -645,6 +648,9 @@ Map<String, dynamic> _$SeerrMediaInfoToJson(SeerrMediaInfo instance) =>
       'seasons': instance.seasons,
       'jellyfinMediaId': instance.jellyfinMediaId,
       'jellyfinMediaId4k': instance.jellyfinMediaId4k,
+      'mediaUrl': instance.mediaUrl,
+      'mediaUrl4k': instance.mediaUrl4k,
+      'ratingKey': instance.ratingKey,
     };
 
 SeerrPersonDetails _$SeerrPersonDetailsFromJson(Map<String, dynamic> json) =>

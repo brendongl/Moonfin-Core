@@ -7354,10 +7354,30 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
         return null;
       }
 
-      primaryAction = requestSlot(false) ?? requestSlot(true) ?? cancelSlot();
+      // Sipflix: a title Seerr already has in the library leads with Play,
+      // which finds the copy on the server this box is signed in to and
+      // swaps to its page. Request buttons (4K, more seasons) stay in the row.
+      final libraryButton = viewModel.seerrLibraryCopyExpected
+          ? _DetailActionButton(
+              label: viewModel.seerrLibraryLookupRunning
+                  ? '${l10n.play}…'
+                  : l10n.play,
+              icon: Icons.play_arrow,
+              isPrimary: true,
+              focusNode: _tvPlayFocusNode,
+              autofocus: autofocusPlay,
+              onPressed: () => _openSeerrLibraryCopy(context),
+            )
+          : null;
+      primaryAction =
+          libraryButton ??
+          requestSlot(false) ??
+          requestSlot(true) ??
+          cancelSlot();
       byButton.removeWhere(
         (button, _) =>
-            !button.availableInSeerrOnly || button == DetailButton.seerrRequest,
+            !button.availableInSeerrOnly ||
+            (libraryButton == null && button == DetailButton.seerrRequest),
       );
     } else {
       primaryAction = playButton;
@@ -10073,6 +10093,21 @@ class DetailActionButtonsState extends State<DetailActionButtons> {
           ? Destinations.audioPlayer
           : Destinations.videoPlayer,
       startPlayback: (launchSession) => startPlayback(launchSession, prepared),
+    );
+  }
+
+  /// Sipflix: Play on a Seerr page for a title already in the library. The
+  /// screen swaps itself to the library item once the view model has its id.
+  Future<void> _openSeerrLibraryCopy(BuildContext context) async {
+    if (viewModel.seerrLibraryLookupRunning) return;
+    final found = await viewModel.findSeerrLibraryCopy(force: true);
+    if (found || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'This title is not on your server yet. Try again in a few minutes.',
+        ),
+      ),
     );
   }
 

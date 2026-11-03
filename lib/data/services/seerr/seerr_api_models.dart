@@ -720,6 +720,13 @@ class SeerrMediaInfo {
   final String? jellyfinMediaId;
   final String? jellyfinMediaId4k;
 
+  /// Sipflix: a Plex-mode Seerr (request.sipflix.net) has no jellyfin ids, only
+  /// a link to the item on whichever server it scanned and Plex's ratingKey.
+  final String? mediaUrl;
+  final String? mediaUrl4k;
+  @JsonKey(fromJson: _looseString)
+  final String? ratingKey;
+
   const SeerrMediaInfo({
     this.id,
     this.tmdbId,
@@ -732,7 +739,12 @@ class SeerrMediaInfo {
     this.seasons,
     this.jellyfinMediaId,
     this.jellyfinMediaId4k,
+    this.mediaUrl,
+    this.mediaUrl4k,
+    this.ratingKey,
   });
+
+  static String? _looseString(Object? value) => value?.toString();
 
   factory SeerrMediaInfo.fromJson(Map<String, dynamic> json) =>
       _$SeerrMediaInfoFromJson(json);
