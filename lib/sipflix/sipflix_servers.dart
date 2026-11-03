@@ -251,6 +251,10 @@ class SipflixServers {
   /// A box is signed in to exactly one Sipflix server, so an item it is
   /// showing that carries no usable reference came from that server.
   /// Seerr placeholders ('seerr') never resolve.
+  /// Whether this box is signed in to Silo, where every play is direct and
+  /// no bitrate ceiling applies.
+  static bool get activeIsSilo => defForItemRef(null)?.key == dumb.key;
+
   static SipflixServerDef? defForItemRef(String? ref) {
     if (ref == 'seerr') return null;
     final direct = (ref == null || ref.isEmpty) ? null : defForRef(ref);

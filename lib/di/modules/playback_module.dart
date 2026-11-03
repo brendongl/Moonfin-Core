@@ -415,6 +415,7 @@ void registerPlaybackModule() {
     _getIt<MediaServerClientFactory>(),
   ).measuredBpsForActiveServer;
   manager.directPlayOnlyPolicy = Sipflix4kPolicy.directPlayOnly;
+  manager.neverReencodeVideoPolicy = Sipflix4kPolicy.neverReencodeVideo;
   manager.directPlayOnlyUnavailable = Sipflix4kPolicy.unavailableOnThisDevice;
   manager.sourceRefusalPolicy = Sipflix4kPolicy.sourceRefusal;
   manager.sourceSelectionPolicy = (item, selectedId) async {

@@ -1590,11 +1590,12 @@ List<_SettingsSearchEntry> _buildSettingsSearchIndex({
         keywords: ['docked', 'on screen', 'play button', 'center', 'controls'],
       ),
     quality.screen(keywords: ['bitrate', 'resolution', 'hdr', 'decoder']),
-    quality.leaf(
-      'pref_max_bitrate',
-      l10n.maxStreamingBitrate,
-      keywords: ['quality', 'bandwidth', 'transcode'],
-    ),
+    if (!SipflixServers.activeIsSilo)
+      quality.leaf(
+        'pref_max_bitrate',
+        l10n.maxStreamingBitrate,
+        keywords: ['quality', 'bandwidth', 'transcode'],
+      ),
     quality.leaf(
       'pref_max_video_resolution',
       l10n.maxResolution,

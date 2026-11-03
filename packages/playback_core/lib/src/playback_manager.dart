@@ -283,9 +283,29 @@ class PlaybackManager implements AudioOwnable {
     dynamic item, List<Map<String, dynamic>> streams, String? mediaSourceId,
   )? sourceRefusalPolicy;
 
+  /// Host policy for servers that must never re-encode video (Sipflix: Silo).
+  /// Returns the message shown when only a video re-encode is on offer, or
+  /// null for other servers. A match drops every bitrate ceiling and refuses a
+  /// video re-encode, but still lets the server remux or convert audio alone.
+  /// Unlike [directPlayOnlyPolicy] it leaves the request's transcoding flag
+  /// set: Silo answers a refused direct play with an error instead of the
+  /// source list its unplayable-file handling rewrites.
+  String? Function(dynamic item)? neverReencodeVideoPolicy;
+
+  String? _neverReencodeMessage(dynamic item) {
+    final policy = neverReencodeVideoPolicy;
+    if (policy == null || item == null) return null;
+    try {
+      return policy(item);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Whether the current source may only direct play, so no bitrate step-down
   /// applies to it.
   bool get currentIsDirectPlayOnly =>
+      _neverReencodeMessage(queueService.currentItem) != null ||
       _directPlayOnlyMessage(
         queueService.currentItem,
         (_currentResolution ?? _lastPlaybackResolution)?.mediaStreams ??
@@ -2869,6 +2889,12 @@ class PlaybackManager implements AudioOwnable {
       enableDirectStream = true;
       enableTranscoding = false;
     }
+    final noReencode = _neverReencodeMessage(item);
+    if (noReencode != null) {
+      enableDirectPlay = true;
+      enableDirectStream = true;
+    }
+    final uncapped = directOnly != null || noReencode != null;
 
     late final int? startTicks;
     late final Map<String, dynamic> profile;
@@ -2905,7 +2931,7 @@ class PlaybackManager implements AudioOwnable {
       if (withholdExternalPgs) {
         withholdExternalPgsSubtitles(profile);
       }
-      if (directOnly != null) {
+      if (uncapped) {
         // Sipflix fork: a ceiling below the file's rate only buys a
         // transcode, and there isn't one to buy.
         profile.remove('MaxStreamingBitrate');
@@ -2919,7 +2945,7 @@ class PlaybackManager implements AudioOwnable {
       // preflight cap) is a real number and skips the measurement.
       final autoRequested =
           maxBitrate == null || maxBitrate == autoBitrateSentinelBps;
-      if (directOnly == null && autoRequested && autoBitrateProvider != null) {
+      if (!uncapped && autoRequested && autoBitrateProvider != null) {
         final measured = await autoBitrateProvider!();
         if (sessionToken != _playbackSessionToken) return;
         if (measured != null && measured > 0) {
@@ -3025,6 +3051,21 @@ class PlaybackManager implements AudioOwnable {
           return;
         }
       }
+
+      // Silo attaches a fallback transcode URL to every source, labelled with
+      // a default video reason even while it offers direct play, and the
+      // resolver lets that label veto the direct play. When the server did
+      // offer it, the original file is asked for outright.
+      if (noReencode != null &&
+          resolution.playMethod != StreamPlayMethod.directPlay &&
+          resolution.serverOfferedDirectPlay == true &&
+          resolution.liveStreamId == null) {
+        resolution = await resolve(null, originalFile: true);
+        if (sessionToken != _playbackSessionToken) {
+          _cleanupPreemptedSession(item, resolution, startPosition);
+          return;
+        }
+      }
     } catch (error) {
       if (sessionToken == _playbackSessionToken) {
         _emitFailedBringupState(
@@ -3057,8 +3098,13 @@ class PlaybackManager implements AudioOwnable {
     // direct-play-only source up front; the resolved streams can't. A
     // transcode the server chose anyway is refused.
     if (resolution.playMethod == StreamPlayMethod.transcode) {
+      final reencodesVideo =
+          resolution.transcodingReasons.isEmpty ||
+          resolution.transcodingReasons.any(_reencodesVideo);
       final refused =
-          directOnly ?? _directPlayOnlyMessage(item, resolution.mediaStreams);
+          directOnly ??
+          _directPlayOnlyMessage(item, resolution.mediaStreams) ??
+          (reencodesVideo ? noReencode : null);
       if (refused != null) {
         // Told to stop before the refusal shows: the server was already
         // asked to run a transcode of a source that must never be

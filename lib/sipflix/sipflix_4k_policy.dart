@@ -211,6 +211,26 @@ class Sipflix4kPolicy {
   static bool isDelta(String? serverRef) =>
       SipflixServers.defForItemRef(serverRef)?.key == 'emby2';
 
+  /// Silo, however the reference is written (see [isDelta]).
+  static bool isSilo(String? serverRef) =>
+      SipflixServers.defForItemRef(serverRef)?.key == SipflixServers.dumb.key;
+
+  static const String siloNoReencodeMessage =
+      "This file can't play directly on this box, and Silo never converts "
+      'video. Choose another version or title.';
+
+  /// [PlaybackManager.neverReencodeVideoPolicy]: every Silo play is direct,
+  /// with no bitrate ceiling and no video re-encode.
+  static String? neverReencodeVideo(dynamic item) {
+    String? serverId;
+    try {
+      serverId = item.serverId as String?;
+    } catch (_) {
+      if (item is Map) serverId = item['ServerId'] as String?;
+    }
+    return isSilo(serverId) ? siloNoReencodeMessage : null;
+  }
+
   static bool prefersSmallest(String? serverRef) {
     final key = SipflixServers.defForItemRef(serverRef)?.key;
     return key == 'AlphaV2' || key == 'emby2';

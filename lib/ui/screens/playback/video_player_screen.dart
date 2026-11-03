@@ -6420,7 +6420,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
               iconSize: secondaryIconSize,
               tooltip: l10n.playerTooltipVolume,
             ),
-          if (shows(OsdButton.quality))
+          if (shows(OsdButton.quality) &&
+              Sipflix4kPolicy.neverReencodeVideo(_queue.currentItem) == null)
             OsdButton.quality: _buildBitrateButton(
               extent: secondaryExtent,
               iconSize: secondaryIconSize,

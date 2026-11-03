@@ -26,24 +26,25 @@ class _QualityDecodingScreen extends StatelessWidget {
           _SectionHeader(l10n.streaming),
           adaptiveListSection(
             children: [
-              StringPickerPreferenceTile(
-                preference: UserPreferences.maxBitrate,
-                title: l10n.maxStreamingBitrate,
-                description: l10n.settingsMaxBitrateDescription,
-                icon: Icons.network_check,
-                options: {
-                  'auto': l10n.auto,
-                  '200': '200 Mbps',
-                  '120': '120 Mbps',
-                  '80': '80 Mbps',
-                  '40': '40 Mbps',
-                  '20': '20 Mbps',
-                  '10': '10 Mbps',
-                  '5': '5 Mbps',
-                  '2': '2 Mbps',
-                  '1': '1 Mbps',
-                },
-              ),
+              if (!SipflixServers.activeIsSilo)
+                StringPickerPreferenceTile(
+                  preference: UserPreferences.maxBitrate,
+                  title: l10n.maxStreamingBitrate,
+                  description: l10n.settingsMaxBitrateDescription,
+                  icon: Icons.network_check,
+                  options: {
+                    'auto': l10n.auto,
+                    '200': '200 Mbps',
+                    '120': '120 Mbps',
+                    '80': '80 Mbps',
+                    '40': '40 Mbps',
+                    '20': '20 Mbps',
+                    '10': '10 Mbps',
+                    '5': '5 Mbps',
+                    '2': '2 Mbps',
+                    '1': '1 Mbps',
+                  },
+                ),
               EnumPreferenceTile<MaxVideoResolution>(
                 preference: UserPreferences.maxVideoResolution,
                 title: l10n.maxResolution,
