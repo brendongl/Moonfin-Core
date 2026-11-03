@@ -698,6 +698,13 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _navigateBack() {
+    // Sipflix (2400065): opened from Switch server or the sidebar's server
+    // list while another server's session is still running — BACK returns
+    // to that session, not to Saved Servers.
+    if (widget.switchServer && _sessionRepo.activeUserId != null) {
+      context.go(Destinations.home);
+      return;
+    }
     final server = _server;
     if (server == null || widget.backToServerList) {
       context.go(Destinations.serverSelect);
