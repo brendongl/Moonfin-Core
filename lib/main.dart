@@ -11,6 +11,8 @@ import 'package:server_emby/server_emby.dart' show EmbyMediaServerClient;
 import 'sipflix/sipflix_4k_policy.dart';
 import 'sipflix/sipflix_error_reporter.dart';
 import 'sipflix/sipflix_lifecycle.dart';
+import 'sipflix/sipflix_perf_defaults.dart';
+import 'sipflix/sipflix_perf_trace.dart';
 import 'sipflix/sipflix_route_pin.dart';
 import 'sipflix/sipflix_servers.dart';
 import 'auth/repositories/session_repository.dart';
@@ -855,6 +857,7 @@ Future<void> autoDownloadBackgroundMain() =>
     auto_download_bg.autoDownloadBackgroundMain();
 
 void main() async {
+  SipflixPerfTrace.mark('main');
   configureHttpOverrides();
   // Sipflix fork: hide 4K-only items on boxes that can't decode them.
   EmbyMediaServerClient.hideStandalone4k = () =>
@@ -976,6 +979,7 @@ void main() async {
   }
 
   await configureDependencies();
+  SipflixPerfTrace.mark('dependencies configured');
   _installCrashHandlers();
   if (PlatformDetection.isAndroid) _startProcessExitReporter();
   // When the system runs the auto-download refresh task against this
@@ -997,6 +1001,9 @@ void main() async {
   }
 
   final prefs = GetIt.instance<UserPreferences>();
+  try {
+    await SipflixPerfDefaults.seed(prefs);
+  } catch (_) {}
   _bindScrollSensitivity(prefs);
   WidgetsBinding.instance.addObserver(_PreferenceWriteFlushObserver(prefs));
   WidgetsBinding.instance.addObserver(_ImageCacheSweepObserver(prefs));
@@ -1062,6 +1069,10 @@ void main() async {
   } catch (_) {}
   SipflixLifecycle.instance.attach();
 
+  SipflixPerfTrace.mark('runApp');
+  WidgetsBinding.instance.addPostFrameCallback(
+    (_) => SipflixPerfTrace.mark('first frame'),
+  );
   runApp(const MoonfinApp());
 }
 

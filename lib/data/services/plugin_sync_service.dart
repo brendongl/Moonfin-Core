@@ -24,6 +24,7 @@ import '../../preference/seerr_preferences.dart';
 import '../../preference/seerr_row_config.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
+import '../../sipflix/sipflix_perf_trace.dart';
 import '../../sipflix/sipflix_seerr_config.dart';
 
 enum _PluginAvailabilityStatus { available, unavailable, unknown }
@@ -74,6 +75,11 @@ class PluginSyncService extends ChangeNotifier {
 
   int _syncRetryCount = 0;
   Timer? _syncRetryTimer;
+
+  /// Sipflix: the last `/Moonfin/Ping` was answered with 404. That is the
+  /// server saying it has no plugin (AlphaV2, iDuck), not a slow link, so the
+  /// retry loop below has nothing to wait for.
+  bool _pingSaidNoPlugin = false;
 
   String? _seerrUrl;
   String? get seerrUrl => _seerrUrl;
@@ -480,6 +486,10 @@ class PluginSyncService extends ChangeNotifier {
   // Retries the plugin check a few times after login so a slow cellular link has
   // time to come up.
   void _scheduleSyncRetry(MediaServerClient client, {String? serverId}) {
+    if (_pingSaidNoPlugin) {
+      SipflixPerfTrace.mark('plugin ping 404: no plugin on server, no retry');
+      return;
+    }
     if (_syncRetryCount >= 3) return;
     _syncRetryCount++;
     _syncRetryTimer?.cancel();
@@ -494,7 +504,11 @@ class PluginSyncService extends ChangeNotifier {
       _activeThemeCacheServerId = serverId;
       await _hydrateCachedThemes(client, serverId: serverId);
 
+      final pingClock = Stopwatch()..start();
       final availability = await _refreshAvailabilityStatus(client);
+      SipflixPerfTrace.mark(
+        'plugin ping ${availability.name} in ${pingClock.elapsedMilliseconds}ms',
+      );
       if (availability == _PluginAvailabilityStatus.available) {
         _syncRetryCount = 0;
       }
@@ -1150,6 +1164,7 @@ class PluginSyncService extends ChangeNotifier {
     final headers = _authHeaders(client);
     if (headers == null) return null;
 
+    _pingSaidNoPlugin = false;
     try {
       final response = await _dio.get(
         '${client.baseUrl}/Moonfin/Ping',
@@ -1158,6 +1173,8 @@ class PluginSyncService extends ChangeNotifier {
       if (response.data is Map<String, dynamic>) {
         return response.data as Map<String, dynamic>;
       }
+    } on DioException catch (e) {
+      _pingSaidNoPlugin = e.response?.statusCode == 404;
     } catch (_) {}
     return null;
   }

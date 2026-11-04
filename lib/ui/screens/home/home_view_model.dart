@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../../../sipflix/sipflix_perf_trace.dart';
+
 import 'package:path_provider/path_provider.dart';
 
 import 'package:flutter/foundation.dart';
@@ -389,6 +391,12 @@ class HomeViewModel extends ChangeNotifier {
     newSectionsOnly = newSectionsOnly && _rows.isNotEmpty;
     if (newSectionsOnly) preserveExisting = true;
     _isLoading = true;
+    final loadClock = Stopwatch()..start();
+    var sectionsDone = 0;
+    SipflixPerfTrace.mark(
+      'home load start (preserve=$preserveExisting force=$forceRefresh '
+      'newOnly=$newSectionsOnly)',
+    );
     if (!newSectionsOnly) {
       _mediaBarViewModel.load(force: forceRefresh);
       _rowOffsets.clear();
@@ -403,6 +411,10 @@ class HomeViewModel extends ChangeNotifier {
         if (cached != null && _rows.isEmpty) {
           _rows = cached;
           hydratedFromCache = true;
+          SipflixPerfTrace.mark(
+            'home cache hydrated ${cached.length} rows '
+            '(${loadClock.elapsedMilliseconds}ms)',
+          );
           notifyListeners();
         }
       }
@@ -585,8 +597,15 @@ class HomeViewModel extends ChangeNotifier {
       Future<void> loadConfigItem(HomeSectionConfig cfg) async {
         List<HomeRow> sectionRows;
         var failed = false;
+        final sectionClock = Stopwatch()..start();
         try {
           sectionRows = await _loadConfig(cfg, forceRefresh: forceRefresh);
+          sectionsDone++;
+          SipflixPerfTrace.mark(
+            'home section #$sectionsDone ${cfg.type.name} '
+            '${sectionRows.length} rows in ${sectionClock.elapsedMilliseconds}ms '
+            '(load ${loadClock.elapsedMilliseconds}ms)',
+          );
         } catch (e) {
           failed = true;
           debugPrint('[Home] Failed to load section $cfg: $e');
@@ -695,6 +714,10 @@ class HomeViewModel extends ChangeNotifier {
         sectionsToLoad,
         3,
         (cfg) => loadConfigItem(cfg),
+      );
+      SipflixPerfTrace.mark(
+        'home load done ${_rows.length} rows, $sectionsDone sections '
+        'in ${loadClock.elapsedMilliseconds}ms',
       );
 
       _saveRowCache();

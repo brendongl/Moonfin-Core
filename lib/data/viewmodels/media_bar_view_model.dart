@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
+
+import '../../sipflix/sipflix_perf_trace.dart';
 import 'package:server_core/server_core.dart';
 
 import '../../preference/user_preferences.dart';
@@ -227,7 +229,11 @@ class MediaBarViewModel extends ChangeNotifier {
     }
 
     try {
+      final barClock = Stopwatch()..start();
       final nextState = await _repository.loadItems();
+      SipflixPerfTrace.mark(
+        'media bar ${nextState.runtimeType} in ${barClock.elapsedMilliseconds}ms',
+      );
       if (loadGeneration != _loadGeneration) return;
 
       if (nextState is MediaBarError &&

@@ -69,6 +69,7 @@ import '../models/server.dart';
 import '../models/user.dart';
 import 'server_repository.dart';
 import 'user_repository.dart';
+import '../../sipflix/sipflix_perf_trace.dart';
 
 enum SessionState { ready, restoring, switching }
 
@@ -423,6 +424,7 @@ class SessionRepository {
     if (shouldPrioritizeInitialSync) {
       // Give first-login server sync a short head start so Home can build
       // from synced preferences, without blocking startup indefinitely.
+      SipflixPerfTrace.mark('session waiting on first-login plugin sync');
       await Future.any<void>([
         postLoginSyncFuture,
         Future<void>.delayed(_initialLoginSyncWait),
@@ -431,6 +433,7 @@ class SessionRepository {
       unawaited(postLoginSyncFuture);
     }
 
+    SipflixPerfTrace.mark('session ready');
     _setState(SessionState.ready);
 
     return true;
