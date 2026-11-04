@@ -134,7 +134,9 @@ class _SlotLimitedAdapter implements HttpClientAdapter {
   static const _maxPriorityInFlight = 2;
   int _priorityInFlight = 0;
 
-  static final _singleItem = RegExp(r'/Items/[^/]+$');
+  // An item id (Emby: digits, Jellyfin: 32 hex). `/Items/Latest`, `/Items/Resume`
+  // and friends are list queries and must not jump the queue.
+  static final _singleItem = RegExp(r'/Items/[0-9a-fA-F]{1,32}$');
 
   static bool _isPriority(RequestOptions options) {
     if (options.extra['moonfin.priority'] == true) return true;
@@ -190,12 +192,23 @@ class _SlotLimitedAdapter implements HttpClientAdapter {
         final line =
             '[Sipflix] slow request ${totalMs}ms (queued ${waitedMs}ms behind '
             '$queuedBehind, server ${totalMs - waitedMs}ms'
-            '${priority ? ', priority' : ''}) ${options.method} ${options.uri.path}';
+            '${priority ? ', priority' : ''}) ${options.method} ${_describe(options.uri)}';
         // ignore: avoid_print
         print(line);
         ServerLog.network(line, level: ServerLogLevel.warning);
       }
     }
+  }
+
+  static String _describe(Uri uri) {
+    final q = Map.of(uri.queryParameters)
+      ..remove('Fields')
+      ..remove('fields')
+      ..remove('EnableImageTypes')
+      ..remove('api_key');
+    final query = q.entries.map((e) => '${e.key}=${e.value}').join('&');
+    final text = query.isEmpty ? uri.path : '${uri.path}?$query';
+    return text.length > 220 ? text.substring(0, 220) : text;
   }
 
   @override
