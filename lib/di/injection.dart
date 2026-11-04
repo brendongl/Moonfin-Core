@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import '../sipflix/sipflix_build_label.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -452,6 +453,7 @@ Future<void> configureDependencies() async {
   final preferenceStore = PreferenceStore();
   await preferenceStore.init();
   await AppBeta.load();
+  await SipflixBuildLabel.load();
   final appVersion = await _resolveAppVersion();
   setServerUserAgentVersion(appVersion);
   await _migrateLegacyBitrateCap(preferenceStore);

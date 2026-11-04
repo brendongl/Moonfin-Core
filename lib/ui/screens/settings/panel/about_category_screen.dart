@@ -5,7 +5,9 @@ class _AboutCategoryScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final appVersion = AppBeta.label(GetIt.instance<DeviceInfo>().appVersion);
+    final appVersion = SipflixBuildLabel.label(
+      AppBeta.label(GetIt.instance<DeviceInfo>().appVersion),
+    );
     final l10n = AppLocalizations.of(context);
     final advanced = SipflixSettingsMode.advanced;
     // Sipflix: updates come by OTA, and the issue tracker, Discord and
