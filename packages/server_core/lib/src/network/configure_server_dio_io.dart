@@ -124,6 +124,25 @@ class _SlotLimitedAdapter implements HttpClientAdapter {
   int _free;
   final _waiting = Queue<Completer<void>>();
 
+  /// Sipflix: requests a viewer is staring at (a title's details, the
+  /// playback handshake) used to queue FIFO behind Home's background refresh,
+  /// which fires one request per library. On a 32-bit box each takes 2-4 s,
+  /// so opening a title mid-refresh read "Loading title details" for 15 s
+  /// while the server itself answers in 0.4 s. They now bypass the slots, up
+  /// to [_maxPriorityInFlight] at once; the client's per-host limit is twice
+  /// the slot count, so there is a connection free for them.
+  static const _maxPriorityInFlight = 2;
+  int _priorityInFlight = 0;
+
+  static final _singleItem = RegExp(r'/Items/[^/]+$');
+
+  static bool _isPriority(RequestOptions options) {
+    if (options.extra['moonfin.priority'] == true) return true;
+    final path = options.uri.path;
+    return path.endsWith('/PlaybackInfo') ||
+        (options.method.toUpperCase() == 'GET' && _singleItem.hasMatch(path));
+  }
+
   Future<void> _acquire() {
     if (_free > 0) {
       _free--;
@@ -148,11 +167,34 @@ class _SlotLimitedAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
-    await _acquire();
+    final clock = Stopwatch()..start();
+    final queuedBehind = _waiting.length;
+    final priority =
+        _isPriority(options) && _priorityInFlight < _maxPriorityInFlight;
+    if (priority) {
+      _priorityInFlight++;
+    } else {
+      await _acquire();
+    }
+    final waitedMs = clock.elapsedMilliseconds;
     try {
       return await _inner.fetch(options, requestStream, cancelFuture);
     } finally {
-      _release();
+      if (priority) {
+        _priorityInFlight--;
+      } else {
+        _release();
+      }
+      final totalMs = clock.elapsedMilliseconds;
+      if (totalMs >= 1500) {
+        final line =
+            '[Sipflix] slow request ${totalMs}ms (queued ${waitedMs}ms behind '
+            '$queuedBehind, server ${totalMs - waitedMs}ms'
+            '${priority ? ', priority' : ''}) ${options.method} ${options.uri.path}';
+        // ignore: avoid_print
+        print(line);
+        ServerLog.network(line, level: ServerLogLevel.warning);
+      }
     }
   }
 

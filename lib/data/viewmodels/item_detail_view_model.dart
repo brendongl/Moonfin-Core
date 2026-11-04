@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../sipflix/sipflix_perf_trace.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:playback_core/playback_core.dart';
@@ -1075,9 +1076,13 @@ class ItemDetailViewModel extends ChangeNotifier {
         }
       } else {
         // Sipflix fork: bounded, see [_getItemTimeout].
+        final detailClock = Stopwatch()..start();
         final data = await _client.itemsApi
             .getItem(itemId, mediaSourceId: mediaSourceId)
             .timeout(_getItemTimeout);
+        SipflixPerfTrace.mark(
+          'detail getItem in ${detailClock.elapsedMilliseconds}ms',
+        );
         final candidate = AggregatedItem(
           id: itemId,
           serverId: _serverId ?? _client.baseUrl,
