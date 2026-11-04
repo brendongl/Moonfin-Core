@@ -201,6 +201,7 @@ class SessionRepository {
   set hasCheckedWriteAccess(bool value) => _hasCheckedWriteAccess = value;
 
   Future<bool> restoreSession() async {
+    SipflixPerfTrace.mark('session restore start');
     _setState(SessionState.restoring);
 
     final behavior = _authPrefs.loginBehavior;
@@ -320,7 +321,11 @@ class SessionRepository {
       // means (no double sign-out / double redirect).
       _validatingTokenServerId = serverId;
       try {
+        final validateClock = Stopwatch()..start();
         validatedUser = await client.usersApi.getCurrentUser();
+        SipflixPerfTrace.mark(
+          'session token validated in ${validateClock.elapsedMilliseconds}ms',
+        );
       } on DioException catch (e) {
         if (e.response?.statusCode == 401) {
           // Sipflix fork: a Sipflix box with stored credentials re-signs in

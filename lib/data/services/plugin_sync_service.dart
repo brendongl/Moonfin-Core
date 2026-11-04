@@ -541,6 +541,14 @@ class PluginSyncService extends ChangeNotifier {
       }
 
       if (availability == _PluginAvailabilityStatus.unknown) {
+        // Sipflix: a 404 is a definite "no plugin" (AlphaV2, iDuck). Without
+        // recording that, every launch counted as a first login and Home
+        // waited up to 3 s for this sync. The home layout is left as it is.
+        if (_pingSaidNoPlugin) {
+          await _prefs.set(syncInitializedPref, true);
+          SipflixPerfTrace.mark('plugin sync marked initialized (no plugin)');
+          return;
+        }
         _scheduleSyncRetry(client, serverId: serverId);
         return;
       }

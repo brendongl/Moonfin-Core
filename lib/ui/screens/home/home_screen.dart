@@ -214,6 +214,21 @@ class _HomeShellState extends State<_HomeShell>
   static const _selectionDelay = Duration(milliseconds: 150);
   static const _backdropDelay = Duration(milliseconds: 200);
 
+  /// Sipflix: the route probe downloads up to 16 MB per route. Started while
+  /// Home is still fetching its rows, it competed with them for the link and
+  /// the CPU of a 32-bit box, so it waits for the rows (at most 60 s).
+  Future<void> _refreshRouteAfterHomeLoads() async {
+    final deadline = DateTime.now().add(const Duration(seconds: 60));
+    await Future<void>.delayed(const Duration(seconds: 2));
+    while (mounted &&
+        _viewModel.isLoading &&
+        DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    if (!mounted) return;
+    await GetIt.instance<SipflixRouteSelector>().refreshIfStale();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -227,7 +242,7 @@ class _HomeShellState extends State<_HomeShell>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(SipflixMigrationNotice.showIfPending(context));
       if (mounted && GetIt.instance.isRegistered<SipflixRouteSelector>()) {
-        unawaited(GetIt.instance<SipflixRouteSelector>().refreshIfStale());
+        unawaited(_refreshRouteAfterHomeLoads());
       }
     });
     if (homeRefreshBus.consumePending()) {

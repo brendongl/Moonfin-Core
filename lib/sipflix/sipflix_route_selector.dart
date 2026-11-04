@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:get_it/get_it.dart';
 import 'package:playback_core/playback_core.dart';
 import 'package:server_core/server_core.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../auth/repositories/server_repository.dart';
 import '../auth/repositories/session_repository.dart';
@@ -10,6 +12,7 @@ import '../data/services/cast/cast_service.dart';
 import '../data/services/media_server_client_factory.dart';
 import '../preference/user_preferences.dart';
 import 'sipflix_bandwidth_probe.dart';
+import 'sipflix_perf_trace.dart';
 import 'sipflix_connection_manager.dart';
 import 'sipflix_route_pin.dart';
 import 'sipflix_servers.dart';
@@ -138,7 +141,50 @@ class SipflixRouteSelector {
   /// Cancels any in-flight work when the app leaves the foreground.
   void cancel() => _generation++;
 
+  /// Successful checks survive an app restart. Without this every cold start
+  /// re-measured all three routes (~36 MB) while Home was still loading.
+  static const String _persistKey = 'sipflix_route_checks_v1';
+  bool _persistedLoaded = false;
+
+  Future<void> _loadPersistedChecks() async {
+    if (_persistedLoaded) return;
+    _persistedLoaded = true;
+    try {
+      final raw = (await SharedPreferences.getInstance()).getString(_persistKey);
+      if (raw == null) return;
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      map.forEach((key, value) {
+        if (_checks.containsKey(key) || value is! Map) return;
+        final at = value['at'];
+        final address = value['address'];
+        if (at is! int || address is! String) return;
+        _checks[key] = (
+          at: DateTime.fromMillisecondsSinceEpoch(at),
+          success: true,
+          address: address,
+        );
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _persistChecks() async {
+    try {
+      final out = <String, Object>{
+        for (final e in _checks.entries)
+          if (e.value.success)
+            e.key: {
+              'at': e.value.at.millisecondsSinceEpoch,
+              'address': e.value.address,
+            },
+      };
+      await (await SharedPreferences.getInstance())
+          .setString(_persistKey, jsonEncode(out));
+    } catch (_) {}
+  }
+
   Future<SipflixRouteDef?> refreshIfStale({bool force = false}) async {
+    if (_running || _bandwidthMeasurementActive || _playbackBusy()) return null;
+    await _loadPersistedChecks();
     if (_running || _bandwidthMeasurementActive || _playbackBusy()) return null;
     final session = _currentSession();
     // DUMB/Silo has one Jellyfin route: never send it the Emby speed endpoint.
@@ -151,9 +197,13 @@ class SipflixRouteSelector {
     if (!force && last != null && last.address == session.address) {
       final age = _now().difference(last.at);
       if (!age.isNegative && age < (last.success ? ttl : failureCooldown)) {
+        SipflixPerfTrace.mark(
+          'route probe skipped (last check ${age.inMinutes} min ago)',
+        );
         return null;
       }
     }
+    SipflixPerfTrace.mark('route probe start (force=$force)');
     _running = true;
     _idle = Completer<void>();
     final generation = _generation;
@@ -220,6 +270,10 @@ class SipflixRouteSelector {
         return null;
       noteMeasurement(session.serverId, best.url, bestMbps);
       _checks[key] = (at: _now(), success: true, address: best.url);
+      unawaited(_persistChecks());
+      SipflixPerfTrace.mark(
+        'route probe done: ${best.id} ${bestMbps.toStringAsFixed(1)} Mbps',
+      );
       return best;
     } catch (_) {
       // Route optimisation is best effort; a working session must stay usable.
