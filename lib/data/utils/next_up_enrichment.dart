@@ -120,7 +120,29 @@ Future<List<dynamic>> fetchRecentlyPlayedEpisodeItems(
 /// episodes, or null when the lookup failed. It doesn't need Next Up's answer,
 /// so callers send it right after the Next Up request. Next Up goes first so a
 /// timeout on it never counts time spent queued behind this.
+/// Sipflix: Home asks for this once per Next Up row (5 times per load on the
+/// fleet) and it is a recursive 100-episode query; one answer serves a load.
+const _lastPlayedTtl = Duration(seconds: 60);
+final _lastPlayedCache = Expando<({DateTime at, Future<Map<String, String>?> value})>();
+
 Future<Map<String, String>?> fetchSeriesLastPlayed(
+  MediaServerClient client,
+) {
+  final cached = _lastPlayedCache[client];
+  if (cached != null && DateTime.now().difference(cached.at) < _lastPlayedTtl) {
+    return cached.value;
+  }
+  final value = _fetchSeriesLastPlayed(client);
+  _lastPlayedCache[client] = (at: DateTime.now(), value: value);
+  value.then((map) {
+    if (map == null && identical(_lastPlayedCache[client]?.value, value)) {
+      _lastPlayedCache[client] = null;
+    }
+  });
+  return value;
+}
+
+Future<Map<String, String>?> _fetchSeriesLastPlayed(
   MediaServerClient client,
 ) async {
   try {

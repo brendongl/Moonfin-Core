@@ -62,6 +62,11 @@ class EmbyMediaServerClient extends MediaServerClient {
   // string bounded even for a large page size.
   static const int _uhdProbeBatchSize = 150;
 
+  /// Sipflix: whether an id has a playable (non-4K-only) version. Stable for
+  /// the session, so a Home refresh no longer re-probes every row's ids.
+  static final Map<String, bool> _uhdPlayable = {};
+  static const int _uhdPlayableMax = 20000;
+
   @override
   final DeviceInfo deviceInfo;
 
@@ -228,12 +233,19 @@ class EmbyMediaServerClient extends MediaServerClient {
     }
     if (candidateIds.isEmpty) return;
 
-    final survivors = <String>{};
-    for (var i = 0; i < candidateIds.length; i += _uhdProbeBatchSize) {
+    final survivors = <String>{
+      for (final id in candidateIds)
+        if (_uhdPlayable[id] == true) id,
+    };
+    final unknownIds = [
+      for (final id in candidateIds)
+        if (!_uhdPlayable.containsKey(id)) id,
+    ];
+    for (var i = 0; i < unknownIds.length; i += _uhdProbeBatchSize) {
       final end = i + _uhdProbeBatchSize;
-      final batch = candidateIds.sublist(
+      final batch = unknownIds.sublist(
         i,
-        end < candidateIds.length ? end : candidateIds.length,
+        end < unknownIds.length ? end : unknownIds.length,
       );
       final probe = await _dio.get(
         '/Users/${_requireUserId()}/Items',
@@ -248,10 +260,16 @@ class EmbyMediaServerClient extends MediaServerClient {
       final probeData = probe.data;
       final probeItems = probeData is Map ? probeData['Items'] : null;
       if (probeItems is List) {
-        survivors.addAll(probeItems
+        final found = probeItems
             .whereType<Map>()
             .map((m) => m['Id']?.toString())
-            .whereType<String>());
+            .whereType<String>()
+            .toSet();
+        survivors.addAll(found);
+        if (_uhdPlayable.length > _uhdPlayableMax) _uhdPlayable.clear();
+        for (final id in batch) {
+          _uhdPlayable[id] = found.contains(id);
+        }
       }
     }
 

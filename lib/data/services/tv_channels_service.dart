@@ -53,10 +53,24 @@ class TvChannelsService {
 
   bool get _enabled => PlatformDetection.isAndroid && PlatformDetection.isTV;
 
+  /// Sipflix: every Home load used to rebuild the launcher channels, ~10 list
+  /// requests (Next Up, two Latest-by-type, Recently Released per library)
+  /// competing with the rows on screen. The launcher doesn't need that pace.
+  static const _minRepublishInterval = Duration(minutes: 30);
+  DateTime? _lastBuiltAt;
+
   void update() {
     if (!_enabled) return;
+    final last = _lastBuiltAt;
+    if (last != null &&
+        DateTime.now().difference(last) < _minRepublishInterval) {
+      return;
+    }
     _debounce?.cancel();
-    _debounce = Timer(_debounceDelay, () => unawaited(publish()));
+    _debounce = Timer(_debounceDelay, () {
+      _lastBuiltAt = DateTime.now();
+      unawaited(publish());
+    });
   }
 
   Future<void> publish() async {
