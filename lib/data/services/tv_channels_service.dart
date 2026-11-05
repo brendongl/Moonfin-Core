@@ -73,7 +73,9 @@ class TvChannelsService {
     });
   }
 
-  Future<void> publish() async {
+  Future<void> publish() => runAsBackgroundRequests(_publish);
+
+  Future<void> _publish() async {
     if (!_enabled) return;
     try {
       final client = GetIt.instance<MediaServerClient>();

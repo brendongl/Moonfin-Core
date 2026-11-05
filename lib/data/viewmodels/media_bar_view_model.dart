@@ -204,6 +204,14 @@ class MediaBarViewModel extends ChangeNotifier {
     BuildContext? context,
     bool preserveCurrent = true,
     bool force = false,
+  }) => runAsBackgroundRequests(
+    () => _load(context: context, preserveCurrent: preserveCurrent, force: force),
+  );
+
+  Future<void> _load({
+    BuildContext? context,
+    bool preserveCurrent = true,
+    bool force = false,
   }) async {
     if (_state is! MediaBarLoading && !force) return;
     if (_isLoading) {

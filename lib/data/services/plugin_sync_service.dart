@@ -2095,6 +2095,10 @@ class PluginSyncService extends ChangeNotifier {
   }
 
   void _applyMediaBarMode(Map<String, dynamic> data) {
+    // Sipflix: the fleet keeps the media bar off for speed (see
+    // SipflixPerfDefaults). A server profile must not switch it back on; a
+    // viewer can still enable it in Settings on the box.
+    if (PlatformDetection.isTV) return;
     final modeFromServer = _readString(data, 'mediaBarMode');
     if (modeFromServer != null && modeFromServer.trim().isNotEmpty) {
       final normalized = UserPreferences.normalizeMediaBarMode(modeFromServer);

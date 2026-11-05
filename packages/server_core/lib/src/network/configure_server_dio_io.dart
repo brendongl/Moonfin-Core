@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
 
 import '../diagnostics/server_log_sink.dart';
+import 'background_requests.dart';
 import 'client_certificates.dart';
 import 'insecure_certificates.dart';
 import 'server_user_agent.dart';
@@ -19,6 +20,10 @@ import 'server_user_agent.dart';
 /// multiplexing, and it keeps a screen from opening a burst that a reverse
 /// proxy reads as a flood.
 const _requestSlots = 6;
+
+/// Sipflix: slots for everything that is not background work (the detail
+/// page, playback, search), kept apart from [_requestSlots].
+const _foregroundSlots = 4;
 
 /// How long a connection may sit unused before the pool drops it.
 ///
@@ -55,13 +60,13 @@ void configureServerDio(
       // headers land but dart:io keeps the connection until the body has
       // drained, so matching the two sends the overflow into a queue inside
       // dart:io that nothing times out and Dio bills to its connect timeout.
-      client.maxConnectionsPerHost = _requestSlots * 2;
+      client.maxConnectionsPerHost = (_requestSlots + _foregroundSlots) * 2;
 
       return client;
     },
   );
   dio.httpClientAdapter = limitRequests
-      ? _SlotLimitedAdapter(adapter, _requestSlots)
+      ? _SlotLimitedAdapter(adapter, _requestSlots, _foregroundSlots)
       : adapter;
 
   dio.interceptors.add(_retryDeadConnection(dio));
@@ -117,35 +122,15 @@ Interceptor _retryDeadConnection(Dio dio) => InterceptorsWrapper(
 /// wait sits outside it and a busy screen queues without any of it reading as
 /// the host failing to answer. A slot covers the connect and the wait for the
 /// headers. The body drains after that, bounded by the client's per host limit.
-class _SlotLimitedAdapter implements HttpClientAdapter {
-  _SlotLimitedAdapter(this._inner, this._free);
+class _SlotPool {
+  _SlotPool(this._free);
 
-  final HttpClientAdapter _inner;
   int _free;
   final _waiting = Queue<Completer<void>>();
 
-  /// Sipflix: requests a viewer is staring at (a title's details, the
-  /// playback handshake) used to queue FIFO behind Home's background refresh,
-  /// which fires one request per library. On a 32-bit box each takes 2-4 s,
-  /// so opening a title mid-refresh read "Loading title details" for 15 s
-  /// while the server itself answers in 0.4 s. They now bypass the slots, up
-  /// to [_maxPriorityInFlight] at once; the client's per-host limit is twice
-  /// the slot count, so there is a connection free for them.
-  static const _maxPriorityInFlight = 2;
-  int _priorityInFlight = 0;
+  int get waiting => _waiting.length;
 
-  // An item id (Emby: digits, Jellyfin: 32 hex). `/Items/Latest`, `/Items/Resume`
-  // and friends are list queries and must not jump the queue.
-  static final _singleItem = RegExp(r'/Items/[0-9a-fA-F]{1,32}$');
-
-  static bool _isPriority(RequestOptions options) {
-    if (options.extra['moonfin.priority'] == true) return true;
-    final path = options.uri.path;
-    return path.endsWith('/PlaybackInfo') ||
-        (options.method.toUpperCase() == 'GET' && _singleItem.hasMatch(path));
-  }
-
-  Future<void> _acquire() {
+  Future<void> acquire() {
     if (_free > 0) {
       _free--;
       return Future.value();
@@ -155,13 +140,29 @@ class _SlotLimitedAdapter implements HttpClientAdapter {
     return waiter.future;
   }
 
-  void _release() {
+  void release() {
     if (_waiting.isNotEmpty) {
       _waiting.removeFirst().complete();
     } else {
       _free++;
     }
   }
+}
+
+class _SlotLimitedAdapter implements HttpClientAdapter {
+  _SlotLimitedAdapter(this._inner, int backgroundSlots, int foregroundSlots)
+    : _background = _SlotPool(backgroundSlots),
+      _foreground = _SlotPool(foregroundSlots);
+
+  final HttpClientAdapter _inner;
+
+  /// Sipflix: Home's refresh (one request per library, launcher channels,
+  /// the media bar) runs inside [runAsBackgroundRequests] and queues here.
+  /// Everything else, the title a viewer opened and its playback, has its
+  /// own pool, so it no longer waits 15-60 s behind that queue on a 32-bit
+  /// box while the server answers in under a second.
+  final _SlotPool _background;
+  final _SlotPool _foreground;
 
   @override
   Future<ResponseBody> fetch(
@@ -170,29 +171,22 @@ class _SlotLimitedAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     final clock = Stopwatch()..start();
-    final queuedBehind = _waiting.length;
-    final priority =
-        _isPriority(options) && _priorityInFlight < _maxPriorityInFlight;
-    if (priority) {
-      _priorityInFlight++;
-    } else {
-      await _acquire();
-    }
+    final background = isBackgroundRequestZone;
+    final pool = background ? _background : _foreground;
+    final queuedBehind = pool.waiting;
+    await pool.acquire();
     final waitedMs = clock.elapsedMilliseconds;
     try {
       return await _inner.fetch(options, requestStream, cancelFuture);
     } finally {
-      if (priority) {
-        _priorityInFlight--;
-      } else {
-        _release();
-      }
+      pool.release();
       final totalMs = clock.elapsedMilliseconds;
       if (totalMs >= 1500) {
         final line =
             '[Sipflix] slow request ${totalMs}ms (queued ${waitedMs}ms behind '
-            '$queuedBehind, server ${totalMs - waitedMs}ms'
-            '${priority ? ', priority' : ''}) ${options.method} ${_describe(options.uri)}';
+            '$queuedBehind, server ${totalMs - waitedMs}ms, '
+            '${background ? 'background' : 'foreground'}) '
+            '${options.method} ${_describe(options.uri)}';
         // ignore: avoid_print
         print(line);
         ServerLog.network(line, level: ServerLogLevel.warning);

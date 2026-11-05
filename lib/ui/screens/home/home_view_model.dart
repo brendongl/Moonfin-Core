@@ -376,6 +376,18 @@ class HomeViewModel extends ChangeNotifier {
     bool preserveExisting = false,
     bool forceRefresh = false,
     bool newSectionsOnly = false,
+  }) => runAsBackgroundRequests(
+    () => _load(
+      preserveExisting: preserveExisting,
+      forceRefresh: forceRefresh,
+      newSectionsOnly: newSectionsOnly,
+    ),
+  );
+
+  Future<void> _load({
+    required bool preserveExisting,
+    required bool forceRefresh,
+    required bool newSectionsOnly,
   }) async {
     _checkAndTriggerDailyExternalRowsRefresh();
     if (_isLoading) {
@@ -756,8 +768,9 @@ class HomeViewModel extends ChangeNotifier {
     ];
     if (due.isEmpty) return;
     unawaited(
-      mapBounded<HomeSectionConfig, void>(due, 3, loadSection)
-          .then((_) => _saveRowCache()),
+      runAsBackgroundRequests(
+        () => mapBounded<HomeSectionConfig, void>(due, 3, loadSection),
+      ).then((_) => _saveRowCache()),
     );
   }
 
@@ -1014,6 +1027,18 @@ class HomeViewModel extends ChangeNotifier {
     bool preserveExisting = true,
     bool newMediaBar = false,
     bool newSectionsOnly = false,
+  }) => runAsBackgroundRequests(
+    () => _refresh(
+      preserveExisting: preserveExisting,
+      newMediaBar: newMediaBar,
+      newSectionsOnly: newSectionsOnly,
+    ),
+  );
+
+  Future<void> _refresh({
+    required bool preserveExisting,
+    required bool newMediaBar,
+    required bool newSectionsOnly,
   }) async {
     if (newMediaBar) {
       unawaited(_mediaBarViewModel.load(force: true));

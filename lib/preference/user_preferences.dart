@@ -3130,14 +3130,19 @@ class UserPreferences extends ChangeNotifier {
     key: 'hiddenOsdButtonsDesktop',
     defaultValue: '',
   );
+  // Sipflix: off by default on TV. A profile scope (active once a server's
+  // Moonbase plugin answers) starts from these defaults, so a default of "on"
+  // brought the media bar back on AlphaV2 after its plugin went live.
   static final mediaBarEnabled = Preference(
     key: 'mediaBarEnabled',
-    defaultValue: true,
+    defaultValue: !PlatformDetection.isTV,
   );
 
   static final mediaBarMode = Preference(
     key: 'mediaBarMode',
-    defaultValue: PlatformDetection.useMobileUi
+    defaultValue: PlatformDetection.isTV
+        ? mediaBarModeOff
+        : PlatformDetection.useMobileUi
         ? mediaBarModeGallery
         : mediaBarModeMoonfin,
   );

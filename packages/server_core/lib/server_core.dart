@@ -54,6 +54,7 @@ export 'src/api/moonbase_games_api.dart';
 export 'src/models/games_models.dart';
 export 'src/feature/feature_detector.dart';
 export 'src/diagnostics/server_log_sink.dart';
+export 'src/network/background_requests.dart';
 export 'src/network/configure_server_dio.dart';
 export 'src/network/client_certificate_material.dart';
 export 'src/network/client_certificates.dart';
