@@ -110,8 +110,13 @@ class SipflixRouteSelector {
         address: address,
         mbps: mbps,
       );
+      unawaited(_persistChecks());
     }
   }
+
+  /// Loads saved measurements so [needsPreflight] can trust them after a
+  /// restart. Called once at startup.
+  Future<void> warmUp() => _loadPersistedChecks();
 
   bool needsPreflight(String serverRef, String address, double requiredMbps) {
     // The viewer chose this route by hand: adaptive preflight must not
@@ -153,6 +158,21 @@ class SipflixRouteSelector {
       final raw = (await SharedPreferences.getInstance()).getString(_persistKey);
       if (raw == null) return;
       final map = jsonDecode(raw) as Map<String, dynamic>;
+      final health = map.remove('_health');
+      if (health is Map) {
+        health.forEach((key, value) {
+          if (key is! String || _health.containsKey(key) || value is! Map) return;
+          final at = value['at'];
+          final address = value['address'];
+          final mbps = value['mbps'];
+          if (at is! int || address is! String || mbps is! num) return;
+          _health[key] = (
+            at: DateTime.fromMillisecondsSinceEpoch(at),
+            address: address,
+            mbps: mbps.toDouble(),
+          );
+        });
+      }
       map.forEach((key, value) {
         if (_checks.containsKey(key) || value is! Map) return;
         final at = value['at'];
@@ -176,6 +196,16 @@ class SipflixRouteSelector {
               'at': e.value.at.millisecondsSinceEpoch,
               'address': e.value.address,
             },
+        // Stream Preflight reads this; without it the first play after every
+        // app start re-measured all three routes (16 MB each).
+        '_health': {
+          for (final e in _health.entries)
+            e.key: {
+              'at': e.value.at.millisecondsSinceEpoch,
+              'address': e.value.address,
+              'mbps': e.value.mbps,
+            },
+        },
       };
       await (await SharedPreferences.getInstance())
           .setString(_persistKey, jsonEncode(out));

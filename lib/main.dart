@@ -14,6 +14,7 @@ import 'sipflix/sipflix_lifecycle.dart';
 import 'sipflix/sipflix_perf_defaults.dart';
 import 'sipflix/sipflix_perf_trace.dart';
 import 'sipflix/sipflix_route_pin.dart';
+import 'sipflix/sipflix_route_selector.dart';
 import 'sipflix/sipflix_servers.dart';
 import 'auth/repositories/session_repository.dart';
 import 'package:moonfin_design/moonfin_design.dart' show LiquidGlassWidgets;
@@ -1067,6 +1068,11 @@ void main() async {
   try {
     await SipflixRoutePin.load();
   } catch (_) {}
+  if (GetIt.instance.isRegistered<SipflixRouteSelector>()) {
+    unawaited(
+      GetIt.instance<SipflixRouteSelector>().warmUp().catchError((_) {}),
+    );
+  }
   SipflixLifecycle.instance.attach();
 
   SipflixPerfTrace.mark('runApp');

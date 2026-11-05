@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:server_emby/server_emby.dart' show EmbyItemsApi;
 import '../../sipflix/sipflix_perf_trace.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
@@ -2348,6 +2349,29 @@ class ItemDetailViewModel extends ChangeNotifier {
 
   Future<Map<String, ({String name, Map<String, dynamic> rawData})>> _findParentCollectionsByScanningBoxSets(String itemId) async {
     final Map<String, ({String name, Map<String, dynamic> rawData})> result = {};
+    // Sipflix: on Emby, ask the server which collections hold the item. The
+    // scan below lists every BoxSet's children, ~36 requests per detail page
+    // on AlphaV2/Delta, and on a 32-bit box those queued the play button's
+    // own requests for up to a minute ("Preparing video..." on .116).
+    final itemsApi = _client.itemsApi;
+    if (itemsApi is EmbyItemsApi) {
+      try {
+        final data = await itemsApi.getItems(
+          includeItemTypes: ['BoxSet'],
+          recursive: true,
+          listItemIds: itemId,
+          fields: 'BasicSyncInfo,PrimaryImageAspectRatio,ImageTags,ProviderIds',
+        );
+        for (final raw in ((data['Items'] as List?) ?? const []).whereType<Map>()) {
+          final boxSet = raw.cast<String, dynamic>();
+          final id = boxSet['Id']?.toString();
+          final name = boxSet['Name']?.toString();
+          if (id == null || id.isEmpty || name == null) continue;
+          result[id] = (name: name, rawData: boxSet);
+        }
+      } catch (_) {}
+      return result;
+    }
     try {
       const pageSize = 200;
       var startIndex = 0;

@@ -80,8 +80,12 @@ class EmbyItemsApi implements ItemsApi {
     bool? isHd,
     bool? is4K,
     bool? is3D,
+    // Sipflix: Emby-only. BoxSets containing this item id, answered by the
+    // server in one query (the same filter Emby's own web client uses).
+    String? listItemIds,
   }) async {
     final queryParams = {
+      'ListItemIds': ?listItemIds,
       'ParentId': ?parentId,
       if (ids != null) 'Ids': ids.join(','),
       if (includeItemTypes != null)
