@@ -92,19 +92,22 @@ android {
         val testIdSuffix = System.getenv("MOONFIN_TEST_ID_SUFFIX").orEmpty()
         val mobileAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         val tvAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        // Sipflix fork: the phone/tablet flavours carry the same release
+        // identity as the TV build (sipflix_tv_*), so About and bug reports
+        // name one build number across devices.
         create("mobile") {
             dimension = "device"
             applicationId = baseAppId
-            versionCode = flutter.versionCode
-            versionName = flutter.versionName
+            versionCode = androidTvVersionCode
+            versionName = androidTvVersionName
             ndk { abiFilters += mobileAbis }
             manifestPlaceholders["appName"] = baseAppName
         }
         create("mobile-beta") {
             dimension = "device"
             applicationId = "$baseAppId.beta"
-            versionCode = flutter.versionCode
-            versionName = flutter.versionName
+            versionCode = androidTvVersionCode
+            versionName = androidTvVersionName
             ndk { abiFilters += mobileAbis }
             manifestPlaceholders["appName"] = "$baseAppName Beta"
         }

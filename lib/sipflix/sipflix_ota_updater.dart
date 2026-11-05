@@ -10,6 +10,7 @@ import 'package:get_it/get_it.dart';
 import 'package:logger/logger.dart';
 
 import 'sipflix_log.dart';
+import '../util/platform_detection.dart';
 
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -50,6 +51,9 @@ class SipflixOtaUpdater {
   /// Fetch the manifest and return the update when it is newer than this
   /// build; null means up to date or check failed (never throws).
   Future<SipflixOtaUpdate?> check({bool force = false}) async {
+    // The manifest serves the Android TV build. The phone/tablet flavour
+    // shares its applicationId and version, so it must never be offered it.
+    if (!PlatformDetection.isTV) return null;
     if (_busy) return null;
     final now = DateTime.now();
     if (!force &&
