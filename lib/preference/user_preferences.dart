@@ -1102,6 +1102,24 @@ class UserPreferences extends ChangeNotifier {
     }
   }
 
+  /// Sipflix: turns the media bar off in every stored profile scope, not just
+  /// the active one. A server profile synced before 2400074 left "on" in the
+  /// scope of each server/user the box had signed in to.
+  Future<void> sipflixMediaBarOffEverywhere() async {
+    final modeKey = mediaBarMode.key;
+    final enabledKey = mediaBarEnabled.key;
+    for (final key in _store.keys.toList()) {
+      if (key == modeKey || key.startsWith('${modeKey}_')) {
+        await _store.set(mediaBarMode.withKey(key), mediaBarModeOff);
+      } else if (key == enabledKey || key.startsWith('${enabledKey}_')) {
+        await _store.set(mediaBarEnabled.withKey(key), false);
+      }
+    }
+    await set(mediaBarMode, mediaBarModeOff);
+    await set(mediaBarEnabled, false);
+    notifyListeners();
+  }
+
   void notifyPreferenceChanged() {
     notifyListeners();
   }

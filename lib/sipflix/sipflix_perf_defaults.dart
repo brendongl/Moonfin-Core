@@ -19,7 +19,7 @@ class SipflixPerfDefaults {
   SipflixPerfDefaults._();
 
   static const String _seedKey = 'sipflix_perf_defaults_version';
-  static const int _version = 1;
+  static const int _version = 2;
 
   static Future<void> seed(UserPreferences prefs) async {
     if (!PlatformDetection.isTV) return;
@@ -27,15 +27,13 @@ class SipflixPerfDefaults {
     final seeded = sp.getInt(_seedKey) ?? 0;
     if (seeded >= _version) return;
 
-    if (seeded < 1) {
-      await prefs.set(
-        UserPreferences.mediaBarMode,
-        UserPreferences.mediaBarModeOff,
-      );
-      await prefs.set(UserPreferences.mediaBarEnabled, false);
+    // v1 wrote only the active scope; v2 covers every server/user scope a
+    // server profile sync may have switched back on.
+    if (seeded < 2) {
+      await prefs.sipflixMediaBarOffEverywhere();
     }
 
     await sp.setInt(_seedKey, _version);
-    SipflixPerfTrace.mark('perf defaults seeded v$_version (media bar off)');
+    SipflixPerfTrace.mark('perf defaults seeded v$_version (media bar off, all scopes)');
   }
 }
