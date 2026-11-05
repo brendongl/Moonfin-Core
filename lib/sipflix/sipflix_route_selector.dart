@@ -118,6 +118,17 @@ class SipflixRouteSelector {
   /// restart. Called once at startup.
   Future<void> warmUp() => _loadPersistedChecks();
 
+  /// The last measured speed of [address] for this server, if it is within
+  /// [ttl]. Lets Auto bitrate reuse a route measurement instead of
+  /// downloading its own probe on the first play after every app start.
+  double? freshMbps(String serverRef, String address) {
+    final health = _health[_healthKey(serverRef)];
+    if (health == null || health.address != address) return null;
+    final age = _now().difference(health.at);
+    if (age.isNegative || age >= ttl) return null;
+    return health.mbps;
+  }
+
   bool needsPreflight(String serverRef, String address, double requiredMbps) {
     // The viewer chose this route by hand: adaptive preflight must not
     // second-guess it on every play. Explicit checks still run (and warn).

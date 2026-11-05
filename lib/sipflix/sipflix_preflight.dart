@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'sipflix_perf_trace.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
@@ -117,7 +118,11 @@ class SipflixPreflightController {
           true,
     ))
       return null;
-    return runFor(item);
+    final clock = Stopwatch()..start();
+    SipflixPerfTrace.mark('preflight start');
+    final result = await runFor(item);
+    SipflixPerfTrace.mark('preflight done in ${clock.elapsedMilliseconds}ms');
+    return result;
   }
 
   /// Explicit every-play checks win; adaptive mode only checks uncertain paths.

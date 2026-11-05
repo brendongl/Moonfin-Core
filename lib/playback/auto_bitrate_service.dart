@@ -1,4 +1,7 @@
 import 'dart:async';
+import '../auth/repositories/session_repository.dart';
+import '../sipflix/sipflix_perf_trace.dart';
+import '../sipflix/sipflix_route_selector.dart';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
@@ -66,6 +69,28 @@ class AutoBitrateService {
         DateTime.now().difference(cached.measuredAt) < _cacheLifetime) {
       return Future.value(cached.bps);
     }
+
+    // Sipflix: the route selector already measured this exact address with a
+    // 16 MB sustained probe, and keeps that across restarts for 4 h. Without
+    // this, the first play after every app start waited ~10 s on the box
+    // for a fresh 0.5/1/3 MB probe before the stream was even requested.
+    final getIt = GetIt.instance;
+    if (getIt.isRegistered<SipflixRouteSelector>() &&
+        getIt.isRegistered<SessionRepository>()) {
+      final serverId = getIt<SessionRepository>().activeServerId;
+      final mbps = serverId == null
+          ? null
+          : getIt<SipflixRouteSelector>().freshMbps(serverId, client.baseUrl);
+      if (mbps != null && mbps > 0) {
+        final bps = min((mbps * 1000000 * _safetyFactor).round(), _maxBps);
+        _cache[key] = (bps: bps, measuredAt: DateTime.now());
+        SipflixPerfTrace.mark(
+          'auto bitrate from route measurement: ${mbps.toStringAsFixed(1)} Mbps',
+        );
+        return Future.value(bps);
+      }
+    }
+    SipflixPerfTrace.mark('auto bitrate probe start');
 
     // One measurement per server at a time, so a burst of plays does not
     // spend the link on its own tests.
@@ -178,6 +203,7 @@ class AutoBitrateService {
       }
       final bps = min((measured * _safetyFactor).round(), _maxBps);
       _cache[client.baseUrl] = (bps: bps, measuredAt: DateTime.now());
+      SipflixPerfTrace.mark('auto bitrate probe done: $bps bps');
       log.log(LogCategory.playback, 'Auto bitrate: measured ${bps}bps');
       return bps;
     } finally {
