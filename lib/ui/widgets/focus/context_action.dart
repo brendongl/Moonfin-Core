@@ -15,6 +15,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../util/error_message.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
+import '../../../sipflix/sipflix_collection_pins.dart';
 import '../../../util/home_refresh_helper.dart';
 import '../../../util/item_watch_state.dart';
 import '../../navigation/destinations.dart';
@@ -162,6 +163,32 @@ List<ItemContextAction> contextActionsFor(
           context.push(
             Destinations.item(item.id, serverId: item.serverId, autoPlay: true),
           );
+        },
+      ));
+    }
+
+    // Sipflix: a collection on the server this Home belongs to can be pinned
+    // as its own Home row. Library grids tag items with the server's base
+    // URL, other screens with its id.
+    if (type == 'BoxSet' &&
+        (isSameServerItem || item.serverId == client.baseUrl)) {
+      final pinned = SipflixCollectionPins.isPinned(item.id);
+      actions.add(ItemContextAction(
+        icon: pinned ? Icons.push_pin_outlined : Icons.push_pin,
+        label: pinned ? 'Unpin from Homepage' : 'Pin to Homepage as Carousel',
+        onSelect: () async {
+          if (pinned) {
+            await SipflixCollectionPins.unpin(item.id);
+          } else {
+            await SipflixCollectionPins.pin(item.id, item.name);
+          }
+          if (!context.mounted) return;
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+            content: Text(pinned
+                ? '${item.name} removed from your Homepage'
+                : '${item.name} pinned to your Homepage. Move or remove it in '
+                    'Settings › Appearance › Home Screen › Home Rows'),
+          ));
         },
       ));
     }

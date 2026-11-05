@@ -2534,6 +2534,26 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen>
     return CustomScrollView(
       cacheExtent: 3000.0,
       slivers: [
+        // Sipflix: the remote keys here aren't shown anywhere else.
+        const SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(12, 4, 16, 4),
+            child: DefaultTextStyle(
+              style: TextStyle(color: Colors.white70, fontSize: 14),
+              child: Row(
+                children: [
+                  Icon(Icons.arrow_left, color: Colors.white70),
+                  Text('Move up'),
+                  SizedBox(width: 16),
+                  Icon(Icons.arrow_right, color: Colors.white70),
+                  Text('Move down'),
+                  SizedBox(width: 20),
+                  Text('OK  Show or hide'),
+                ],
+              ),
+            ),
+          ),
+        ),
         SliverToBoxAdapter(child: SettingsSectionHeader(l10n.enabled)),
         ReorderableAnimatedListImpl<HomeSectionConfig>(
           items: items,
