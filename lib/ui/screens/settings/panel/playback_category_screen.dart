@@ -37,6 +37,15 @@ class _PlaybackCategoryScreen extends StatelessWidget {
                         const _QualityDecodingScreen(),
                       ),
                     ),
+                  // Sipflix: the preflight screen points Basic users here, and
+                  // its other settings live in Quality, which is Advanced-only.
+                  if (SipflixSettingsMode.basic)
+                    SwitchPreferenceTile(
+                      preference: UserPreferences.preflightEnabled,
+                      title: 'Stream Preflight',
+                      subtitle: 'Test the connection before playback and select the best route and quality',
+                      icon: Icons.speed,
+                    ),
                 ],
               ),
               _SectionHeader(l10n.settingsAudioAndSubtitlesSection),

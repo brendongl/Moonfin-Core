@@ -146,6 +146,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen>
     final userId = client.userId;
 
     final tasks = <Future<void>>[];
+    // Sipflix: one probe per collection, and a server can hold 150+. Fired
+    // all at once they swamp it, so they run a few at a time.
+    final collectionChecks = <Future<void> Function()>[];
 
     final newEmptyIds = <String>{};
     var hasLiveTv = true;
@@ -380,7 +383,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen>
         if (section.pluginSource == HomeSectionPluginSource.collections) {
           final collectionId = section.pluginAdditionalData;
           if (collectionId != null && collectionId.isNotEmpty) {
-            tasks.add(() async {
+            collectionChecks.add(() async {
               try {
                 final response = await client.itemsApi.getItems(
                   parentId: collectionId,
@@ -390,7 +393,7 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen>
                 final total = response['TotalRecordCount'] as int? ?? 0;
                 setEmpty(stableId, total == 0);
               } catch (_) {}
-            }());
+            });
           }
         } else if (section.pluginSource == HomeSectionPluginSource.genres) {
           final genreId = section.pluginAdditionalData;
@@ -416,6 +419,14 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen>
       }
     }
 
+    final pending = collectionChecks.iterator;
+    Future<void> worker() async {
+      while (pending.moveNext()) {
+        await pending.current();
+      }
+    }
+
+    tasks.addAll([for (var i = 0; i < 6; i++) worker()]);
     await Future.wait(tasks);
 
     if (mounted) {
@@ -968,7 +979,6 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen>
       if (changed) {
         _persistSections(pushSync: false);
       }
-      await _checkEmptyStates();
     } finally {
       if (mounted) {
         setState(() {
@@ -986,6 +996,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen>
         }
       }
     }
+    // Sipflix: empty-row labels fill in after the list shows; they used to
+    // hold the whole screen on the loading skeleton.
+    await _checkEmptyStates();
   }
 
   bool _mergeDiscoveredPluginSections() {
