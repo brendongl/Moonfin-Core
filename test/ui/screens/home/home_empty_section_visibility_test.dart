@@ -75,6 +75,8 @@ void main() {
   setUpAll(() => registerFallbackValue(emptyResume));
 
   setUp(() async {
+    // Upstream layouts; the Sipflix pinned rows have their own test.
+    HomeViewModel.pinSipflixRows = false;
     SharedPreferences.setMockInitialValues({});
     final store = PreferenceStore();
     await store.init();

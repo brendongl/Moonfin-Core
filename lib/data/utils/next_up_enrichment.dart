@@ -123,16 +123,32 @@ Future<List<dynamic>> fetchRecentlyPlayedEpisodeItems(
 /// Sipflix: Home asks for this once per Next Up row (5 times per load on the
 /// fleet) and it is a recursive 100-episode query; one answer serves a load.
 const _lastPlayedTtl = Duration(seconds: 60);
-final _lastPlayedCache = Expando<({DateTime at, Future<Map<String, String>?> value})>();
+final _lastPlayedCache = Expando<({DateTime at, Future<Map<String, String?>?> value})>();
 
 Future<Map<String, String>?> fetchSeriesLastPlayed(
+  MediaServerClient client,
+) async {
+  final played = await fetchRecentlyPlayedSeries(client);
+  if (played == null) return null;
+  return {
+    for (final e in played.entries)
+      if (e.value != null) e.key: e.value!,
+  };
+}
+
+/// Sipflix: every series in the 100 most recently played episodes, newest
+/// first, with when it was last played or null when the server keeps no date.
+/// AlphaV2's imported watch states are Played without a LastPlayedDate, so a
+/// date-only map leaves those viewers with no watched series at all.
+/// Shares one request (and its 60 s cache) with [fetchSeriesLastPlayed].
+Future<Map<String, String?>?> fetchRecentlyPlayedSeries(
   MediaServerClient client,
 ) {
   final cached = _lastPlayedCache[client];
   if (cached != null && DateTime.now().difference(cached.at) < _lastPlayedTtl) {
     return cached.value;
   }
-  final value = _fetchSeriesLastPlayed(client);
+  final value = _fetchRecentlyPlayedSeries(client);
   _lastPlayedCache[client] = (at: DateTime.now(), value: value);
   value.then((map) {
     if (map == null && identical(_lastPlayedCache[client]?.value, value)) {
@@ -142,22 +158,24 @@ Future<Map<String, String>?> fetchSeriesLastPlayed(
   return value;
 }
 
-Future<Map<String, String>?> _fetchSeriesLastPlayed(
+Future<Map<String, String?>?> _fetchRecentlyPlayedSeries(
   MediaServerClient client,
 ) async {
   try {
     final recentItems = await fetchRecentlyPlayedEpisodeItems(client);
-    final seriesLastPlayedMap = <String, String>{};
+    final series = <String, String?>{};
     for (final item in recentItems) {
       if (item is Map) {
         final sId = item['SeriesId']?.toString();
+        if (sId == null || sId.isEmpty) continue;
         final lastPlayed = item['UserData']?['LastPlayedDate'] as String?;
-        if (sId != null && lastPlayed != null && lastPlayed.isNotEmpty) {
-          seriesLastPlayedMap.putIfAbsent(sId, () => lastPlayed);
+        final hasDate = lastPlayed != null && lastPlayed.isNotEmpty;
+        if (!series.containsKey(sId) || (series[sId] == null && hasDate)) {
+          series[sId] = hasDate ? lastPlayed : null;
         }
       }
     }
-    return seriesLastPlayedMap;
+    return series;
   } catch (_) {
     return null;
   }

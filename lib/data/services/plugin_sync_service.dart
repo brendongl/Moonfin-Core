@@ -1636,7 +1636,8 @@ class PluginSyncService extends ChangeNotifier {
         var order = 0;
         for (final name in serverOrder) {
           final type = prefs.HomeSectionType.fromSerialized(name);
-          if (type == prefs.HomeSectionType.none) continue;
+          if (type == prefs.HomeSectionType.none ||
+                type == prefs.HomeSectionType.sipflixPinned) continue;
           sections.add(
             HomeSectionConfig(type: type, enabled: true, order: order++),
           );
@@ -1646,7 +1647,8 @@ class PluginSyncService extends ChangeNotifier {
         } else {
           final enabledTypes = sections.map((s) => s.type).toSet();
           for (final type in prefs.HomeSectionType.values) {
-            if (type == prefs.HomeSectionType.none) continue;
+            if (type == prefs.HomeSectionType.none ||
+                type == prefs.HomeSectionType.sipflixPinned) continue;
             if (_isTmdbSectionType(type)) {
               final localEnabled = _prefs.get(_tmdbPrefForType(type));
               final idx = sections.indexWhere((s) => s.type == type);
@@ -1761,6 +1763,7 @@ class PluginSyncService extends ChangeNotifier {
 
     for (final type in prefs.HomeSectionType.values) {
       if (type == prefs.HomeSectionType.none ||
+          type == prefs.HomeSectionType.sipflixPinned ||
           fallbackEnabled.contains(type)) {
         continue;
       }
@@ -1820,7 +1823,9 @@ class PluginSyncService extends ChangeNotifier {
   ) {
     final present = sections.map((s) => s.type).toSet();
     for (final type in prefs.HomeSectionType.values) {
-      if (type == prefs.HomeSectionType.none || present.contains(type)) {
+      if (type == prefs.HomeSectionType.none ||
+          type == prefs.HomeSectionType.sipflixPinned ||
+          present.contains(type)) {
         continue;
       }
       final enabled = type == prefs.HomeSectionType.seasonal &&

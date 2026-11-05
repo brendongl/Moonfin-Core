@@ -3311,6 +3311,168 @@ class RowDataSource {
     );
   }
 
+  /// Sipflix: the rows pinned under Continue Watching on every server.
+  ///
+  /// Trending This Week, Top Rated and Hidden Gems are collections the nightly
+  /// sipflix-home-rows job mirrors from Silo's own Home rows onto every server,
+  /// so they are found by name. Returning Shows is per viewer (Silo builds it
+  /// per profile too): series this user watched that got a season in the last
+  /// [_returningLookback] they haven't finished. Missing collections or a
+  /// server that can't answer just leave that row out.
+  static const sipflixPinnedRowPrefix = 'sipflixPinned:';
+  static const _pinnedCollections = [
+    // name, row id, sort
+    ('Trending This Week', 'trending', 'PremiereDate,SortName', 'Descending'),
+    ('Top Rated', 'topRated', 'CommunityRating,SortName', 'Descending'),
+    ('Hidden Gems', 'hiddenGems', 'Random', 'Ascending'),
+  ];
+  static const _pinnedRowLimit = 40;
+  static const _returningLookback = Duration(days: 30);
+  static const _returningTtl = Duration(minutes: 30);
+  static final _returningCache =
+      Expando<({DateTime at, Future<List<AggregatedItem>> value})>();
+
+  Future<List<HomeRow>> loadSipflixPinnedRows(String serverId) async {
+    final collections = _pinnedCollectionIds().catchError(
+      (Object _) => const <String, String>{},
+    );
+    final returning = _returningShows(serverId).catchError(
+      (Object _) => const <AggregatedItem>[],
+    );
+    final ids = await collections;
+    final rows = await Future.wait([
+      for (final (name, rowId, sortBy, sortOrder) in _pinnedCollections)
+        if (ids[name] != null)
+          _pinnedCollectionRow(serverId, ids[name]!, name, rowId, sortBy, sortOrder),
+    ]);
+    final out = rows.whereType<HomeRow>().toList();
+    final returningItems = await returning;
+    if (returningItems.isNotEmpty) {
+      // Second, after Trending, the way Silo's own Home lays them out.
+      out.insert(
+        out.isEmpty ? 0 : 1,
+        HomeRow(
+          id: '${sipflixPinnedRowPrefix}returning',
+          title: 'Returning Shows',
+          rowType: HomeRowType.pluginDynamic,
+          items: returningItems,
+          totalCount: returningItems.length,
+        ),
+      );
+    }
+    return out;
+  }
+
+  Future<Map<String, String>> _pinnedCollectionIds() async {
+    final response = await _client.itemsApi.getItems(
+      includeItemTypes: const ['BoxSet'],
+      recursive: true,
+      fields: '',
+      limit: 2000,
+    );
+    final wanted = {for (final c in _pinnedCollections) c.$1};
+    final ids = <String, String>{};
+    for (final raw in (response['Items'] as List? ?? const [])) {
+      if (raw is! Map) continue;
+      final name = raw['Name']?.toString();
+      final id = raw['Id']?.toString();
+      if (name != null && id != null && wanted.contains(name)) {
+        ids.putIfAbsent(name, () => id);
+      }
+    }
+    return ids;
+  }
+
+  Future<HomeRow?> _pinnedCollectionRow(
+    String serverId,
+    String collectionId,
+    String title,
+    String rowId,
+    String sortBy,
+    String sortOrder,
+  ) async {
+    try {
+      final response = await _getItemsWithFallback(
+        parentId: collectionId,
+        sortBy: sortBy,
+        sortOrder: sortOrder,
+        limit: _pinnedRowLimit,
+      );
+      final items = _parseItems(response, serverId);
+      if (items.isEmpty) return null;
+      return HomeRow(
+        id: '$sipflixPinnedRowPrefix$rowId',
+        title: title,
+        rowType: HomeRowType.pluginDynamic,
+        items: items,
+        totalCount: items.length,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<AggregatedItem>> _returningShows(String serverId) {
+    final cached = _returningCache[_client];
+    if (cached != null && DateTime.now().difference(cached.at) < _returningTtl) {
+      return cached.value;
+    }
+    final value = _fetchReturningShows(serverId);
+    _returningCache[_client] = (at: DateTime.now(), value: value);
+    value.catchError((Object _) {
+      _returningCache[_client] = null;
+      return const <AggregatedItem>[];
+    });
+    return value;
+  }
+
+  Future<List<AggregatedItem>> _fetchReturningShows(String serverId) async {
+    final lastPlayed = await fetchRecentlyPlayedSeries(_client);
+    if (lastPlayed == null || lastPlayed.isEmpty) return const [];
+    // Newest seasons first; the lookback window decides where to stop, and
+    // the limit keeps a mass import from turning this into a library sweep.
+    final seasons = await _client.itemsApi.getItems(
+      includeItemTypes: const ['Season'],
+      recursive: true,
+      sortBy: 'DateCreated',
+      sortOrder: 'Descending',
+      fields: 'DateCreated',
+      limit: 1000,
+    );
+    final cutoff = DateTime.now().toUtc().subtract(_returningLookback);
+    final newest = <String, DateTime>{};
+    for (final raw in (seasons['Items'] as List? ?? const [])) {
+      if (raw is! Map) continue;
+      final created = parseServerDate(raw['DateCreated']?.toString());
+      if (created == null || created.isBefore(cutoff)) continue;
+      final seriesId = raw['SeriesId']?.toString();
+      if (seriesId == null || !lastPlayed.containsKey(seriesId)) continue;
+      // A season they've already finished isn't news to them.
+      if ((raw['UserData'] as Map?)?['Played'] == true) continue;
+      // Where the server keeps play dates, the season must be newer than
+      // their last play; imported watch states have none to compare.
+      final played = parseServerDate(lastPlayed[seriesId]);
+      if (played != null && !created.isAfter(played)) continue;
+      final seen = newest[seriesId];
+      if (seen == null || created.isAfter(seen)) newest[seriesId] = created;
+    }
+    if (newest.isEmpty) return const [];
+    final order = newest.keys.toList()
+      ..sort((a, b) => newest[b]!.compareTo(newest[a]!));
+    final ids = order.take(_pinnedRowLimit).toList();
+    final response = await _client.itemsApi.getItems(
+      ids: ids,
+      fields: _fields,
+      enableImageTypes: _imageTypes,
+      imageTypeLimit: _imageTypeLimit,
+      limit: ids.length,
+    );
+    final byId = {
+      for (final item in _parseItems(response, serverId)) item.id: item,
+    };
+    return [for (final id in ids) if (byId[id] != null) byId[id]!];
+  }
+
   Future<HomeRow> loadRewatchRow(String serverId) async {
     final prefs = GetIt.instance<UserPreferences>();
     final includeMovies = prefs.get(UserPreferences.rewatchIncludeMovies);

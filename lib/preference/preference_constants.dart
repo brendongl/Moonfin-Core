@@ -572,6 +572,10 @@ enum HomeSectionType {
   sinceYouWatched5('sinceyouwatched5'),
   rewatch('rewatch'),
   seasonal('seasonal'),
+  // Sipflix: Trending / Top Rated / Hidden Gems / Returning Shows, pinned
+  // under Continue Watching on every server. Never stored or synced; the
+  // home view model adds it on each load.
+  sipflixPinned('sipflixpinned'),
   none('none');
 
   const HomeSectionType(this.serializedName);

@@ -894,7 +894,9 @@ class _HomeSectionsScreenState extends State<HomeSectionsScreen>
     var changed = false;
 
     for (final type in HomeSectionType.values) {
-      if (type == HomeSectionType.none || type == HomeSectionType.mediaBar) {
+      if (type == HomeSectionType.none ||
+          type == HomeSectionType.mediaBar ||
+          type == HomeSectionType.sipflixPinned) {
         continue;
       }
       if (existingTypes.contains(type)) continue;
@@ -3336,5 +3338,6 @@ String homeSectionTypeLabel(HomeSectionType type, AppLocalizations l10n) =>
       HomeSectionType.sinceYouWatched5 => 'Since You Watched Row 5',
       HomeSectionType.rewatch => 'Rewatch',
       HomeSectionType.seasonal => l10n.seasonalRow,
+      HomeSectionType.sipflixPinned => 'Sipflix picks',
       HomeSectionType.none => l10n.none,
     };

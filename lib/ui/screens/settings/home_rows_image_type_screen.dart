@@ -131,6 +131,7 @@ class _HomeRowsImageTypeScreenState extends State<HomeRowsImageTypeScreen> {
         HomeSectionType.sinceYouWatched5 => 'Since You Watched Row 5',
         HomeSectionType.rewatch => 'Rewatch',
         HomeSectionType.seasonal => l10n.seasonalRow,
+        HomeSectionType.sipflixPinned => 'Sipflix picks',
         HomeSectionType.none => l10n.none,
       };
 

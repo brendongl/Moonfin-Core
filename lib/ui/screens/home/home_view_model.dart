@@ -433,7 +433,7 @@ class HomeViewModel extends ChangeNotifier {
 
       final activeConfigs = _prefs.activeHomeSectionConfigs;
       final fallbackUsed = activeConfigs.isEmpty;
-      final configs = fallbackUsed
+      final storedConfigs = fallbackUsed
           ? const [
               HomeSectionConfig(
                 type: HomeSectionType.resume,
@@ -452,6 +452,7 @@ class HomeViewModel extends ChangeNotifier {
               ),
             ]
           : activeConfigs;
+      final configs = _withSipflixPinned(storedConfigs);
       _otherServerRows = await _findOtherServerRows(configs);
       final showFavoritesRows = _prefs.get(
         UserPreferences.displayFavoritesRows,
@@ -634,7 +635,7 @@ class HomeViewModel extends ChangeNotifier {
           }
           sectionRows = const <HomeRow>[];
         }
-        final currentConfigs = _prefs.activeHomeSectionConfigs;
+        final currentConfigs = _withSipflixPinned(_prefs.activeHomeSectionConfigs);
         final isStillActive = currentConfigs.any((c) => c.stableId == cfg.stableId);
         if (!isStillActive) return;
         // Cleanup runs even when the load failed, so the section's loading
@@ -776,6 +777,42 @@ class HomeViewModel extends ChangeNotifier {
 
   /// Single row sections, which a layout can hold hundreds of, and whose row
   /// takes the section's id.
+  /// Sipflix: pins the shared Trending / Returning / Top Rated / Hidden Gems
+  /// rows right under Continue Watching and Next Up, above every Latest row,
+  /// whatever layout the server profile synced. Offline there is nothing to
+  /// load, so the section stays out.
+  List<HomeSectionConfig> _withSipflixPinned(List<HomeSectionConfig> configs) =>
+      withSipflixPinned(configs, offline: _isOffline);
+
+  /// Off in tests that pin down the exact rows of an upstream layout.
+  @visibleForTesting
+  static bool pinSipflixRows = true;
+
+  @visibleForTesting
+  static List<HomeSectionConfig> withSipflixPinned(
+    List<HomeSectionConfig> configs, {
+    required bool offline,
+  }) {
+    final rest = configs
+        .where((c) => !(c.isBuiltin && c.type == HomeSectionType.sipflixPinned))
+        .toList();
+    if (offline || !pinSipflixRows) return rest;
+    var at = 0;
+    for (final (i, c) in rest.indexed) {
+      if (c.isBuiltin &&
+          c.enabled &&
+          (c.type == HomeSectionType.resume ||
+              c.type == HomeSectionType.nextUp)) {
+        at = i + 1;
+      }
+    }
+    rest.insert(
+      at,
+      const HomeSectionConfig(type: HomeSectionType.sipflixPinned, enabled: true),
+    );
+    return rest;
+  }
+
   static bool _isDeferrable(HomeSectionConfig cfg) =>
       cfg.isPluginDynamic && (cfg.pluginSection?.isNotEmpty ?? false);
 
@@ -1017,6 +1054,8 @@ class HomeViewModel extends ChangeNotifier {
         return row.rowType == HomeRowType.latestMedia && row.id == 'sinceYouWatched$idx';
       case HomeSectionType.rewatch:
         return row.rowType == HomeRowType.latestMedia && row.id == 'rewatch';
+      case HomeSectionType.sipflixPinned:
+        return row.id.startsWith(RowDataSource.sipflixPinnedRowPrefix);
       case HomeSectionType.resumeBook:
       case HomeSectionType.none:
         return false;
@@ -1430,6 +1469,8 @@ class HomeViewModel extends ChangeNotifier {
         return const {'sinceYouWatched5'};
       case HomeSectionType.rewatch:
         return const {'rewatch'};
+      case HomeSectionType.sipflixPinned:
+        return const {'sipflixPinned'};
       case HomeSectionType.mediaBar:
       case HomeSectionType.none:
         return const <String>{};
@@ -1845,6 +1886,8 @@ class HomeViewModel extends ChangeNotifier {
       case HomeSectionType.rewatch:
         final row = await _dataSource.loadRewatchRow(_serverId);
         return [row];
+      case HomeSectionType.sipflixPinned:
+        return _dataSource.loadSipflixPinnedRows(_serverId);
       case HomeSectionType.resumeBook:
       case HomeSectionType.none:
         return [];
@@ -2375,6 +2418,13 @@ class HomeViewModel extends ChangeNotifier {
           id: 'rewatch',
           title: 'Rewatch',
           rowType: HomeRowType.latestMedia,
+          isLoading: true,
+        );
+      case HomeSectionType.sipflixPinned:
+        return const HomeRow(
+          id: '${RowDataSource.sipflixPinnedRowPrefix}trending',
+          title: 'Trending This Week',
+          rowType: HomeRowType.pluginDynamic,
           isLoading: true,
         );
       case HomeSectionType.resumeBook:
