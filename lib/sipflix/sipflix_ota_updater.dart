@@ -33,8 +33,15 @@ class SipflixOtaUpdater {
     : _dio = dio ?? Dio(),
       _logger = logger ?? sipflixLogger();
 
-  static const String manifestUrl =
+  /// TV boxes read manifest.json; the phone/tablet flavour reads
+  /// manifest-mobile.json. Both flavours share applicationId and versionCode,
+  /// so each must only ever be offered its own APK.
+  static const String tvManifestUrl =
       'http://103.98.148.133/moonfin/manifest.json';
+  static const String mobileManifestUrl =
+      'http://103.98.148.133/moonfin/manifest-mobile.json';
+  static String get manifestUrl =>
+      PlatformDetection.isTV ? tvManifestUrl : mobileManifestUrl;
 
   /// Startup checks honour this cooldown so a box that reboots in a loop is not
   /// hammering the VPS. A manual "Check for updates" bypasses it.
@@ -51,9 +58,6 @@ class SipflixOtaUpdater {
   /// Fetch the manifest and return the update when it is newer than this
   /// build; null means up to date or check failed (never throws).
   Future<SipflixOtaUpdate?> check({bool force = false}) async {
-    // The manifest serves the Android TV build. The phone/tablet flavour
-    // shares its applicationId and version, so it must never be offered it.
-    if (!PlatformDetection.isTV) return null;
     if (_busy) return null;
     final now = DateTime.now();
     if (!force &&
