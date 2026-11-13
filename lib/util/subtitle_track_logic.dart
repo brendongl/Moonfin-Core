@@ -330,7 +330,53 @@ int? computeEffectiveSubtitleIndex({
     return a.originalIndex.compareTo(b.originalIndex);
   });
 
-  return candidatesWithIndex.first.stream['Index'] as int?;
+  final picked = candidatesWithIndex.first.stream['Index'] as int?;
+  if (subtitleMode == SubtitleMode.forced) return picked;
+  return sipflixPreferFullEnglishSubtitle(subtitleStreams, picked);
+}
+
+bool _isEnglishSubtitle(Map<String, dynamic> stream) {
+  final lang = normalizeLanguage(stream['Language'] as String?);
+  return lang.isNotEmpty && toIso3Language(lang) == 'eng';
+}
+
+/// Sipflix: when the automatic pick is a forced English subtitle and the file
+/// has another English track, use the external (non-embedded) full English
+/// track, else an embedded full English one. Never moves to a forced track and
+/// never turns subtitles on. Why: Emby servers flag sparse "English (Forced)"
+/// tracks as default; they starve the server's subtitle step and kill the
+/// transcode (Long Way Down S01E06 on AlphaV2/Delta, 2026-11-13). Mirrors the
+/// Sipflix Emby build (LowQ.betterSub).
+int? sipflixPreferFullEnglishSubtitle(
+  List<Map<String, dynamic>> subtitleStreams,
+  int? picked,
+) {
+  if (picked == null || picked < 0) return picked;
+  final english = subtitleStreams.where(_isEnglishSubtitle).toList();
+  if (english.length < 2) return picked;
+  final current = english.where((s) => s['Index'] == picked).firstOrNull;
+  // Only a forced pick is replaced; a full track chosen by the viewer's
+  // preferences (SDH, text, external) stays as it is.
+  if (current == null || !isForcedSubtitleStream(current)) return picked;
+  List<int> key(Map<String, dynamic> s, {bool allowForced = false}) => [
+        isForcedSubtitleStream(s) ? 2 : (isExternalSubtitleStream(s) ? 0 : 1),
+        isSpecialSubtitleStream(s) ? 1 : 0,
+        isSdhSubtitleStream(s) ? 1 : 0,
+        (s['Index'] as int?) ?? 1 << 30,
+      ];
+  int cmp(List<int> a, List<int> b) {
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return a[i].compareTo(b[i]);
+    }
+    return 0;
+  }
+  Map<String, dynamic>? best;
+  for (final s in english) {
+    if (s['Index'] == null || isForcedSubtitleStream(s)) continue;
+    if (best == null || cmp(key(s), key(best)) < 0) best = s;
+  }
+  if (best == null) return picked;
+  return cmp(key(best), key(current)) < 0 ? best['Index'] as int? : picked;
 }
 
 /// Maps the effective stream index to the dialog's 0-based option index,
