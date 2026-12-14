@@ -32,6 +32,7 @@ class _ScreensaverViewState extends State<ScreensaverView> {
   int _index = -1;
   bool _libraryEmpty = false;
   Timer? _slideTimer;
+  Timer? _releaseTimer;
 
   @override
   void initState() {
@@ -46,6 +47,7 @@ class _ScreensaverViewState extends State<ScreensaverView> {
   @override
   void dispose() {
     _slideTimer?.cancel();
+    _releaseTimer?.cancel();
     super.dispose();
   }
 
@@ -76,14 +78,29 @@ class _ScreensaverViewState extends State<ScreensaverView> {
           _items = items;
           _index = 0;
         });
-        _precacheNext();
+        _releaseShownSlides();
         return;
       }
       setState(() => _index = 0);
       return;
     }
     setState(() => _index++);
-    _precacheNext();
+    _releaseShownSlides();
+  }
+
+  /// Sipflix fork (2400093): a slide that has been shown is not needed again,
+  /// but every one stayed in the image cache at full-screen size until the
+  /// cache was full, so a film left paused under the screensaver grew from
+  /// about 115 to 310 MB of graphics memory on a 2 GB onn box. Once the
+  /// crossfade is over the cache is emptied (the slide on screen keeps its
+  /// own picture) and only then is the next slide decoded.
+  void _releaseShownSlides() {
+    _releaseTimer?.cancel();
+    _releaseTimer = Timer(const Duration(seconds: 2), () {
+      if (!mounted) return;
+      PaintingBinding.instance.imageCache.clear();
+      _precacheNext();
+    });
   }
 
   void _precacheNext() {

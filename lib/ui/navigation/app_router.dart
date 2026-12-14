@@ -1,3 +1,4 @@
+import 'package:moonfin/sipflix/sipflix_memory.dart';
 import 'package:flutter/material.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -168,6 +169,7 @@ final appRouter = GoRouter(
     routeLifecycleObserver,
     pageRouteLifecycleObserver,
     PlayerRouteObserver.instance,
+    SipflixMemoryRouteObserver(),
   ],
   redirect: (context, state) {
     final path = state.uri.path;

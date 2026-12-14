@@ -508,6 +508,11 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
                 "deviceMemory" -> {
                     result.success(deviceMemory())
                 }
+                // Sipflix fork: see reclaimFlutterMemory.
+                "sipflixReclaimMemory" -> {
+                    reclaimFlutterMemory(call.argument<String>("reason") ?: "app")
+                    result.success(true)
+                }
                 "exitApp" -> {
                     result.success(true)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -1010,6 +1015,40 @@ class MainActivity : AudioServiceActivity(), GamepadsCompatibleActivity {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) nativePad?.releaseHeldInput()
+    }
+
+    /**
+     * Sipflix fork (2400093): makes the Flutter engine collect unused objects
+     * and empty its drawing cache now.
+     *
+     * Posters, backdrops and blurred layers of a page that was left stay in
+     * graphics memory until the Dart collector happens to run, and it is not
+     * driven by graphics memory: on a 2 GB onn box a dozen title pages held
+     * about 320 MB, and a hidden app kept about 240 MB because nothing can be
+     * freed once the drawing surface is gone. This is the same call Android's
+     * own low-memory signal makes, sent at the moments we know there is
+     * something to free (see lib/sipflix/sipflix_memory.dart).
+     */
+    private fun reclaimFlutterMemory(reason: String) {
+        val engine = flutterEngine ?: return
+        val started = SystemClock.elapsedRealtime()
+        try {
+            engine.dartExecutor.notifyLowMemoryWarning()
+        } catch (_: Throwable) {
+            return
+        }
+        android.util.Log.i(
+            "SipflixMemory",
+            "reclaim $reason ${SystemClock.elapsedRealtime() - started} ms",
+        )
+    }
+
+    override fun onStop() {
+        // Before super: the surface is still there, so what the collector
+        // lets go of is really freed. After it nothing can be until the app
+        // is opened again.
+        reclaimFlutterMemory("hidden")
+        super.onStop()
     }
 
     override fun onPause() {

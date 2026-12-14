@@ -10,6 +10,16 @@ customizations originally built on the old Kotlin `AndroidTV-FireTV` fork
 - **Upstream base is now 2.4.0**, merged in `81ef6c7e` (2026-08). The "2.2.0" in this doc's title and
   in the architecture section below is the *original* port baseline — file paths there were re-verified
   against the current tree on 2026-08-20 and still hold.
+- **Build 2400097 (2026-12-15, fix after soak round 1 of 2400096)**: the small-box memory work from the 1.4.0
+  branch (builds 2400092-94, measured on the 2 GB Onn) was brought onto the 1.3.x line. Fork hooks a merge must keep:
+  - `lib/sipflix/sipflix_memory.dart` + `MainActivity.reclaimFlutterMemory` / `onStop` + platform channel method
+    `sipflixReclaimMemory` + `SipflixMemoryRouteObserver` in the `app_router.dart` observers: the app asks the engine
+    for a collection 1.5 s after a page closes, once a minute while frames are drawn, and natively in `onStop`
+    while the surface still exists.
+  - A TV box under 2.5 GiB RAM (`SipflixReclaimPolicy.isSmallBox`) empties the image cache when a page closes and
+    caps it at 32 MB (`_configureImageCache` in `main.dart`); every box empties it as the app starts to leave the
+    screen (`SipflixLifecycle.hidingRelease`) and again 3 s after it is hidden (`backgroundRelease`).
+  - `screensaver_view.dart` `_releaseShownSlides`: the image cache is emptied 2 s after each slide change.
 - Test devices: **Pro17 = 192.168.50.126:5555** (SamPlay A98pro, Allwinner, primary port/verify box).
   **onn 4K Pro = 192.168.50.4:5555** (bedroom, model `onn. Streaming Device 4K pro`, Android 14) — note it
   also reports a **32-bit** userspace (`ro.product.cpu.abi=armeabi-v7a`, no `abilist64`), so the same

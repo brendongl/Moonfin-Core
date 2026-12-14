@@ -40,17 +40,70 @@ class SipflixLifecycle with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) =>
       handleState(state);
 
+  /// Sipflix fork (2400092): what to free once the app has stayed in the
+  /// background for [backgroundReleaseDelay]. Set by `main`; null (tests,
+  /// headless boots) schedules nothing.
+  ///
+  /// A hidden app keeps every decoded poster and backdrop: on a 2 GB onn box
+  /// that was ~400 MB of graphics memory after some browsing. In standby the
+  /// app is a cached process, so when the box woke short of memory the kernel
+  /// killed Moonfin as the largest one and the paused film was lost (soak
+  /// round 1). Nothing artwork-backed is visible while hidden, so dropping it
+  /// costs a re-decode on return.
+  ///
+  /// 2400093: this only empties the image cache. What really gives the
+  /// graphics memory back is the collection in sipflix_memory.dart and
+  /// MainActivity.onStop, which has to happen before the surface is gone.
+  void Function()? backgroundRelease;
+
+  static const backgroundReleaseDelay = Duration(seconds: 3);
+
+  /// Sipflix fork (2400094): called once each time the app starts to leave
+  /// the screen (`inactive` comes first on Android, at onPause), before the
+  /// drawing surface is taken away. Set by `main`.
+  void Function()? hidingRelease;
+  bool _hidingReleased = false;
+
+  void _releaseForHiding() {
+    if (_hidingReleased) return;
+    _hidingReleased = true;
+    try {
+      hidingRelease?.call();
+    } catch (_) {}
+  }
+
+  Timer? _backgroundReleaseTimer;
+
+  void _scheduleBackgroundRelease() {
+    final release = backgroundRelease;
+    if (release == null || _backgroundReleaseTimer != null) return;
+    _backgroundReleaseTimer = Timer(backgroundReleaseDelay, () {
+      _backgroundReleaseTimer = null;
+      if (_foreground.value) return;
+      try {
+        release();
+      } catch (_) {}
+    });
+  }
+
   /// Public for tests and for callers that already observe the lifecycle.
   void handleState(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.resumed:
         _foreground.value = true;
+        _hidingReleased = false;
+        _backgroundReleaseTimer?.cancel();
+        _backgroundReleaseTimer = null;
       case AppLifecycleState.paused:
       case AppLifecycleState.hidden:
       case AppLifecycleState.detached:
         _foreground.value = false;
+        _releaseForHiding();
+        _scheduleBackgroundRelease();
       case AppLifecycleState.inactive:
-        break;
+        // Still counts as foreground (see above), but it is the only state
+        // that arrives while the surface is certainly still there.
+        _releaseForHiding();
     }
   }
 

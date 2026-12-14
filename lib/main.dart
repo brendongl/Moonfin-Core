@@ -8,9 +8,11 @@ import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:server_emby/server_emby.dart' show EmbyMediaServerClient;
+import 'ui/screens/playback/playback_takeover.dart';
 import 'sipflix/sipflix_4k_policy.dart';
 import 'sipflix/sipflix_error_reporter.dart';
 import 'sipflix/sipflix_lifecycle.dart';
+import 'sipflix/sipflix_memory.dart';
 import 'sipflix/sipflix_perf_defaults.dart';
 import 'sipflix/sipflix_perf_trace.dart';
 import 'sipflix/sipflix_route_pin.dart';
@@ -140,7 +142,15 @@ void _configureImageCache() {
   }
 
   if (PlatformDetection.isTV) {
-    apply(500, 96 << 20);
+    // Sipflix fork (2400094): a 2 GB box keeps less off-screen artwork, see
+    // lib/sipflix/sipflix_memory.dart.
+    apply(
+      500,
+      SipflixReclaimPolicy.tvImageCacheBytes(
+        PlatformDetection.deviceMemory,
+        96 << 20,
+      ),
+    );
     return;
   }
 
@@ -1074,7 +1084,21 @@ void main() async {
     );
   }
   SipflixLifecycle.instance.attach();
-
+  // Sipflix fork (2400092): a hidden app gives its decoded artwork back, so
+  // a box that wakes from standby short of memory does not kill it.
+  SipflixLifecycle.instance.backgroundRelease = () {
+    // ignore: avoid_print
+    print('[Sipflix] background: releasing decoded artwork');
+    releaseImageMemoryForPlayback();
+    // The Dart side of what was just let go (2400093).
+    unawaited(SipflixMemory.instance.reclaim('background'));
+  };
+  SipflixLifecycle.instance.hidingRelease = SipflixMemory.instance.appHiding;
+  SipflixMemory.instance.start(
+    smallBox:
+        PlatformDetection.isTV &&
+        SipflixReclaimPolicy.isSmallBox(PlatformDetection.deviceMemory),
+  );
   SipflixPerfTrace.mark('runApp');
   WidgetsBinding.instance.addPostFrameCallback(
     (_) => SipflixPerfTrace.mark('first frame'),
