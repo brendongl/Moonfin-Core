@@ -897,9 +897,8 @@ class _SpotlightDetailContentState extends State<SpotlightDetailContent> {
             if (epCount > 0) addText(l10n.episodeCount(epCount));
           }
           if (item.type == 'Episode') {
-            final s = item.parentIndexNumber;
-            final e = item.indexNumber;
-            if (s != null && e != null) addText('S$s:E$e');
+            final code = item.seasonEpisodeCode;
+            if (code != null) addText(code);
           }
           final runtime = item.runtime;
           if (runtime != null && runtime > Duration.zero && item.type != 'Series') {

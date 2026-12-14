@@ -4924,6 +4924,18 @@ abstract class AppLocalizations {
   /// **'{minutes} min'**
   String durationMinutes(int minutes);
 
+  /// Season and episode label for one file holding several episodes, like S1 E1-2
+  ///
+  /// In en, this message translates to:
+  /// **'S{season} E{first}-{last}'**
+  String seasonEpisodeRangeLabel(int season, int first, int last);
+
+  /// Episode label for one file holding several episodes, like Episode 1-2
+  ///
+  /// In en, this message translates to:
+  /// **'Episode {first}-{last}'**
+  String episodeRangeLabel(int first, int last);
+
   /// Season and episode label like S1 E2
   ///
   /// In en, this message translates to:

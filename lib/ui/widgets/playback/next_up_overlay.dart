@@ -80,7 +80,7 @@ class _NextUpOverlayState extends State<NextUpOverlay>
     final tvFocusMode =
         widget.focusNode != null || widget.dismissFocusNode != null;
     final epInfo = item.indexNumber != null
-        ? 'S${item.parentIndexNumber ?? '?'}:E${item.indexNumber}'
+        ? 'S${item.parentIndexNumber ?? '?'}:E${item.episodeNumberText}'
         : null;
 
     final prefs = GetIt.instance<UserPreferences>();

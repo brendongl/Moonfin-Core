@@ -2856,6 +2856,16 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String seasonEpisodeRangeLabel(int season, int first, int last) {
+    return 'S$season E$first-$last';
+  }
+
+  @override
+  String episodeRangeLabel(int first, int last) {
+    return 'Episode $first-$last';
+  }
+
+  @override
   String seasonEpisodeLabel(int season, int episode) {
     return 'S$season E$episode';
   }

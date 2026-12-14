@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 AggregatedItem _episode({
   int? number = 1,
+  int? numberEnd,
   String name = 'The Magic Xylophone',
   bool played = false,
 }) => AggregatedItem(
@@ -21,6 +22,7 @@ AggregatedItem _episode({
     'Name': name,
     'Type': 'Episode',
     if (number != null) 'IndexNumber': number,
+    'IndexNumberEnd': ?numberEnd,
     'UserData': {'Played': played},
   },
 );
@@ -129,5 +131,10 @@ void main() {
     final focused = tester.getSize(find.byKey(const ValueKey('focused')));
     expect(focused.width, resting.width);
     expect(focused.width, 266);
+  });
+
+  testWidgets('a multi-episode file shows its whole range', (tester) async {
+    await _pump(tester, episode: _episode(number: 3, numberEnd: 4));
+    expect(find.text('3-4'), findsOneWidget);
   });
 }

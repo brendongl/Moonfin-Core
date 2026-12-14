@@ -2238,7 +2238,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
     String topSubtitle = '';
     if (item is AggregatedItem) {
       final episodeInfo = item.indexNumber != null
-          ? 'S${item.parentIndexNumber ?? '?'}:E${item.indexNumber}'
+          ? 'S${item.parentIndexNumber ?? '?'}:E${item.episodeNumberText}'
           : null;
       topSubtitle = item.seriesName ?? '';
       topTitle = [
@@ -5251,7 +5251,7 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
       title = item.name;
       seriesName = item.seriesName;
       episodeInfo = item.indexNumber != null
-          ? 'S${item.parentIndexNumber ?? '?'}:E${item.indexNumber}'
+          ? 'S${item.parentIndexNumber ?? '?'}:E${item.episodeNumberText}'
           : null;
     } else if (item is Map) {
       title = (item['Name'] ?? '') as String;

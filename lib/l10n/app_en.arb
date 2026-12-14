@@ -3824,6 +3824,23 @@
       }
     }
   },
+  "seasonEpisodeRangeLabel": "S{season} E{first}-{last}",
+  "@seasonEpisodeRangeLabel": {
+    "description": "Season and episode label for one file holding several episodes, like S1 E1-2",
+    "placeholders": {
+      "season": {"type": "int"},
+      "first": {"type": "int"},
+      "last": {"type": "int"}
+    }
+  },
+  "episodeRangeLabel": "Episode {first}-{last}",
+  "@episodeRangeLabel": {
+    "description": "Episode label for one file holding several episodes, like Episode 1-2",
+    "placeholders": {
+      "first": {"type": "int"},
+      "last": {"type": "int"}
+    }
+  },
   "seasonEpisodeLabel": "S{season} E{episode}",
   "@seasonEpisodeLabel": {
     "description": "Season and episode label like S1 E2",

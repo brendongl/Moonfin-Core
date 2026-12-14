@@ -50,7 +50,8 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
   @override
   Widget build(BuildContext context) {
     final thumbHeight = widget.width * 9 / 16;
-    final number = widget.episode.indexNumber;
+    // "3-4" for a multi-episode file
+    final number = widget.episode.episodeNumberText;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -162,7 +163,7 @@ class _MinimalistEpisodeCardState extends State<MinimalistEpisodeCard> {
 }
 
 class _NumberBadge extends StatelessWidget {
-  final int number;
+  final String number;
 
   const _NumberBadge({required this.number});
 
@@ -175,7 +176,7 @@ class _NumberBadge extends StatelessWidget {
         borderRadius: AppRadius.circular(14),
       ),
       child: Text(
-        '$number',
+        number,
         style: TextStyle(
           color: AppColorScheme.onSurface,
           fontWeight: FontWeight.w700,

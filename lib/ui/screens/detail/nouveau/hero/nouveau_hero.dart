@@ -951,7 +951,12 @@ class NouveauHeroState extends State<NouveauHero> {
             final episode = item.indexNumber;
 
             if (season != null && episode != null) {
-              addText(l10n.seasonEpisodeLabel(season, episode));
+              final last = item.indexNumberEnd;
+              addText(
+                last == null
+                    ? l10n.seasonEpisodeLabel(season, episode)
+                    : l10n.seasonEpisodeRangeLabel(season, episode, last),
+              );
             }
           }
 
