@@ -5276,18 +5276,19 @@ class PlaybackManager implements AudioOwnable {
     StreamResolutionResult? resolution,
     Duration position,
   ) {
-    if (item != null && resolution != null) {
-      unawaited(
-        _service
-            ?.onPlaybackStop(
-              item,
-              resolution,
-              position,
-              releaseLiveStream: _claimLiveStreamRelease(resolution),
-            )
-            .catchError((_) => null),
-      );
-    }
+    // A download opened nothing on the server, so it reports nothing
+    // (upstream #2808).
+    if (item == null || resolution == null || resolution.isLocalMedia) return;
+    unawaited(
+      _service
+          ?.onPlaybackStop(
+            item,
+            resolution,
+            position,
+            releaseLiveStream: _claimLiveStreamRelease(resolution),
+          )
+          .catchError((_) => null),
+    );
   }
 
   void dispose() {
