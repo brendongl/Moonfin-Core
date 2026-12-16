@@ -92,6 +92,7 @@ class SearchRepository {
       fields: 'ImageTags',
       enableTotalRecordCount: false,
       userId: _client.userId,
+      addCurrentProgram: false,
     );
     final items = response['Items'] as List? ?? const [];
     return items.map((item) {

@@ -901,6 +901,9 @@ class LiveTvGuideViewModel extends ChangeNotifier {
       fields: 'ImageTags,UserData',
       enableTotalRecordCount: false,
       userId: _client.userId,
+      // The guide fetches programs itself, so the server need not look up
+      // the airing program of every channel.
+      addCurrentProgram: false,
     );
     if (_disposed || loadGeneration != _loadGeneration) return false;
     final items = (response['Items'] as List?) ?? [];
