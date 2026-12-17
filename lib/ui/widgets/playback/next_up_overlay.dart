@@ -11,6 +11,7 @@ import '../../../data/models/aggregated_item.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../preference/preference_constants.dart';
 import '../../../preference/user_preferences.dart';
+import '../../../util/platform_detection.dart';
 import '../adaptive/adaptive_glass.dart';
 import '../anime_marker_badge.dart';
 
@@ -46,6 +47,7 @@ class _NextUpOverlayState extends State<NextUpOverlay>
     with SingleTickerProviderStateMixin {
   late AnimationController _countdownController;
   Timer? _timer;
+  AppLifecycleListener? _lifecycle;
   bool _playFocused = false;
   bool _dismissFocused = false;
 
@@ -56,18 +58,35 @@ class _NextUpOverlayState extends State<NextUpOverlay>
       vsync: this,
       duration: Duration(milliseconds: widget.timeoutMs),
       animationBehavior: AnimationBehavior.preserve,
-    )..forward();
+    );
+    _startCountdown();
 
-    if (widget.timeoutMs > 0) {
-      _timer = Timer(
-        Duration(milliseconds: widget.timeoutMs),
-        widget.onTimeout ?? widget.onDismiss,
+    // Leaving the app on a TV means the viewer stopped watching, so the
+    // countdown waits for them to come back instead of starting the next item
+    // unseen.
+    if (PlatformDetection.isTV) {
+      _lifecycle = AppLifecycleListener(
+        onStateChange: (state) {
+          _timer?.cancel();
+          _countdownController.stop();
+          if (state == AppLifecycleState.resumed) _startCountdown();
+        },
       );
     }
   }
 
+  void _startCountdown() {
+    _countdownController.forward();
+    if (widget.timeoutMs <= 0) return;
+    _timer = Timer(
+      _countdownController.duration! * (1 - _countdownController.value),
+      widget.onTimeout ?? widget.onDismiss,
+    );
+  }
+
   @override
   void dispose() {
+    _lifecycle?.dispose();
     _timer?.cancel();
     _countdownController.dispose();
     super.dispose();
