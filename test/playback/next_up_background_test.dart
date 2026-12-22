@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get_it/get_it.dart';
 import 'package:jellyfin_preference/jellyfin_preference.dart';
-import 'package:moonfin/data/models/upcoming_episode_info.dart';
+import 'package:moonfin/data/models/aggregated_item.dart';
 import 'package:moonfin/l10n/app_localizations.dart';
 import 'package:moonfin/preference/user_preferences.dart';
 import 'package:moonfin/ui/widgets/playback/next_up_overlay.dart';
@@ -32,13 +32,21 @@ void main() {
       supportedLocales: AppLocalizations.supportedLocales,
       home: Stack(
         children: [
-          NextUpOverlay.airDate(
-            airDate: UpcomingEpisodeInfo(
-              seasonNumber: 2,
-              episodeNumber: 4,
-              airDate: DateTime.now().add(const Duration(days: 3)),
+          // Sipflix base (3.0.0) has no air-date card: the same countdown
+          // runs on the ordinary Next Up card.
+          NextUpOverlay(
+            nextItem: const AggregatedItem(
+              id: 'next',
+              serverId: 'server',
+              rawData: <String, dynamic>{
+                'Id': 'next',
+                'Type': 'Episode',
+                'Name': 'Next episode',
+                'ParentIndexNumber': 2,
+                'IndexNumber': 4,
+              },
             ),
-            airDateTitle: 'Next episode',
+            onPlayNext: () {},
             timeoutMs: 7000,
             onDismiss: () {},
             onTimeout: () => timeouts++,

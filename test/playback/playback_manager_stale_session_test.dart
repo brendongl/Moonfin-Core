@@ -824,11 +824,6 @@ void main() {
       }
     },
   );
-}
-
-extension<T> on Iterable<T> {
-  Iterable<T> takeLast(int count) => skip(length - count);
-
   // Upstream #2808.
   test('a start overtaken while resolving stops at its resume point', () async {
     final backend = _TestBackend();
@@ -885,4 +880,8 @@ extension<T> on Iterable<T> {
       manager.dispose();
     }
   });
+}
+
+extension<T> on Iterable<T> {
+  Iterable<T> takeLast(int count) => skip(length - count);
 }
