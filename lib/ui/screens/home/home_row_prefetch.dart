@@ -1,5 +1,19 @@
 import '../../../util/device_performance.dart';
 
+/// Latest paging asks for the whole prefix again with a larger limit.
+/// On TV, mounting or vertically revealing a row should never page it.
+/// Keep horizontal scrolling and D-pad focus near the end of a row working.
+bool allowHomeRowPaging({
+  required bool androidTv,
+  required String rowId,
+  double horizontalOffset = 0,
+  int focusedCard = 0,
+}) =>
+    !androidTv ||
+    !rowId.startsWith('latest_') ||
+    horizontalOffset > 0 ||
+    focusedCard > 0;
+
 /// Rows below the focused one to warm, and how many cards past the visible
 /// count to warm in each.
 typedef RowPrefetchBudget = ({int rowsAhead, int extraCards});

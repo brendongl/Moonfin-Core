@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:server_core/server_core.dart';
@@ -8,8 +9,10 @@ import '../../l10n/current_app_localizations.dart';
 import '../../playback/car_artwork.dart';
 import '../../preference/user_preferences.dart';
 import '../../util/platform_detection.dart';
+import '../../sipflix/sipflix_latest_rows.dart';
 import '../models/aggregated_item.dart';
 import '../models/aggregated_library.dart';
+import '../models/home_row.dart';
 import '../repositories/user_views_repository.dart';
 import 'media_server_client_factory.dart';
 import 'row_data_source.dart';
@@ -79,7 +82,10 @@ class TvChannelsService {
     if (!_enabled) return;
     try {
       final client = GetIt.instance<MediaServerClient>();
-      final channels = await buildChannels(client, serverId: _serverIdFor(client));
+      final channels = await buildChannels(
+        client,
+        serverId: _serverIdFor(client),
+      );
       final signature = _signatureFor(channels);
       if (signature == _lastPublishedSignature) return;
 
@@ -203,6 +209,53 @@ class TvChannelsService {
     final dataSource = RowDataSource(client);
     final prefs = GetIt.instance<UserPreferences>();
 
+    Future<List<HomeRow>> libraryRows() async {
+      final headless = !GetIt.instance.isRegistered<UserViewsRepository>();
+      final repo = headless
+          ? UserViewsRepository(client)
+          : GetIt.instance<UserViewsRepository>();
+      try {
+        final views = await SipflixLatestRows.libraries(repo);
+        final visible = (await repo.getUserViews())
+            .map((v) => 'latest_${v.id}')
+            .toSet();
+        final rows = await SipflixLatestRows.shared.load(
+          client,
+          prefs,
+          views,
+          cacheOnly: headless,
+        );
+        return rows.where((row) => visible.contains(row.id)).toList();
+      } finally {
+        if (headless) repo.dispose();
+      }
+    }
+
+    // Never replace native channels with empty rows on a background cache miss.
+    final scoped = SipflixLatestRows.supports(client.serverType)
+        ? await libraryRows()
+        : null;
+    if (scoped != null &&
+        scoped.isEmpty &&
+        !GetIt.instance.isRegistered<UserViewsRepository>()) {
+      throw StateError('No foreground Latest snapshot yet');
+    }
+    Future<List<AggregatedItem>> latest(bool tv) async {
+      if (scoped != null) {
+        return SipflixLatestRows.channel(
+          scoped,
+          serverId,
+          tv: tv,
+          limit: _maxItems,
+        );
+      }
+      return dataSource.loadLatestByType(
+        serverId,
+        tv ? const ['Series', 'Episode'] : const ['Movie'],
+        limit: _maxItems,
+      );
+    }
+
     // The rows are independent, so fetch them together and warm the artwork
     // cache while they are in flight. Next Up is built first as the primary row.
     final fetches = Future.wait([
@@ -210,12 +263,8 @@ class TvChannelsService {
           .loadNextUp(serverId)
           .then((row) => prefs.filterNextUp(row.items))
           .catchError((_) => <AggregatedItem>[]),
-      dataSource
-          .loadLatestByType(serverId, const ['Movie'], limit: _maxItems)
-          .catchError((_) => <AggregatedItem>[]),
-      dataSource
-          .loadLatestByType(serverId, const ['Series', 'Episode'], limit: _maxItems)
-          .catchError((_) => <AggregatedItem>[]),
+      latest(false).catchError((_) => <AggregatedItem>[]),
+      latest(true).catchError((_) => <AggregatedItem>[]),
       _loadRecentlyReleased(dataSource, serverId, _ReleaseCollection.movies),
       _loadRecentlyReleased(dataSource, serverId, _ReleaseCollection.tvShows),
     ]);
@@ -253,6 +302,11 @@ class TvChannelsService {
         if (items.length >= _maxItems) break;
       }
       channels.add({'key': key, 'title': title, 'items': items});
+    }
+    if (scoped != null) {
+      debugPrint(
+        '[Sipflix] Latest launcher movies=${results[1].length} shows=${results[2].length}',
+      );
     }
     return channels;
   }

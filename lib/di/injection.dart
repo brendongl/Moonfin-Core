@@ -50,10 +50,12 @@ bool _legacyStereoAacFallbackDefaultForPlatform() {
   return !PlatformDetection.isAndroid || PlatformDetection.isTV;
 }
 
+String? _androidIdentity;
+
 String _clientName() {
   if (PlatformDetection.isAppleTV) return 'Moonfin for tvOS';
   if (PlatformDetection.isAndroid && PlatformDetection.isTV) {
-    return 'Moonfin for Android TV';
+    return _androidIdentity ?? 'Moonfin for Android TV';
   }
   if (PlatformDetection.isWeb) {
     return webRuntimeConfig.pluginMode
@@ -168,6 +170,9 @@ Future<String> _resolveAppVersion() async {
   }
   try {
     final info = await pkg.PackageInfo.fromPlatform();
+    if (PlatformDetection.isAndroid && info.buildNumber.isNotEmpty) {
+      _androidIdentity = 'Sipflix Moonfin Android TV ${info.version} build ${info.buildNumber}';
+    }
     return info.version.trim().isNotEmpty ? info.version.trim() : '0.1.0';
   } catch (_) {
     return '0.1.0';

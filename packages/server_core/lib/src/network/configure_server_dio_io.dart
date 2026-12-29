@@ -176,6 +176,12 @@ class _SlotLimitedAdapter implements HttpClientAdapter {
     final queuedBehind = pool.waiting;
     await pool.acquire();
     final waitedMs = clock.elapsedMilliseconds;
+    if (options.path.endsWith('/Items/Latest')) {
+      // Never log the user, the URL, or authentication fields.
+      final scope = options.queryParameters.containsKey('ParentId') ? 'library' : 'global';
+      // ignore: avoid_print
+      print('[Sipflix] Latest HTTP scope=$scope limit=${options.queryParameters['Limit']}');
+    }
     try {
       return await _inner.fetch(options, requestStream, cancelFuture);
     } finally {

@@ -3223,7 +3223,12 @@ class _ContentRowsState extends State<_ContentRows>
     if (rowIndex < 0) return;
     if (!widget.viewModel.rows[rowIndex].hasMore) return;
     final remaining = controller.position.maxScrollExtent - controller.offset;
-    if (remaining <= _loadMoreTriggerDistance) {
+    if (remaining <= _loadMoreTriggerDistance &&
+        allowHomeRowPaging(
+          androidTv: PlatformDetection.isAndroid && PlatformDetection.isTV,
+          rowId: rowId,
+          horizontalOffset: controller.offset,
+        )) {
       widget.viewModel.loadMoreForRow(rowIndex);
     }
   }
@@ -5533,7 +5538,12 @@ class _ContentRowsState extends State<_ContentRows>
           } else {
             _finishSharedPreview();
           }
-          if (index >= row.items.length - 8) {
+          if (index >= row.items.length - 8 &&
+              allowHomeRowPaging(
+                androidTv: PlatformDetection.isAndroid && PlatformDetection.isTV,
+                rowId: row.id,
+                focusedCard: index,
+              )) {
             widget.viewModel.loadMoreForRow(rowIndex);
           }
         },

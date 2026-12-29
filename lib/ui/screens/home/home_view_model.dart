@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../../../sipflix/sipflix_perf_trace.dart';
+import '../../../sipflix/sipflix_latest_rows.dart';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -1517,7 +1518,7 @@ class HomeViewModel extends ChangeNotifier {
       case HomeSectionType.latestMedia:
         return _multiServerEnabled
             ? await _multiServerRepo.getAggregatedLatestMediaRows()
-            : _loadLatestMediaRows();
+            : _loadLatestMediaRows(forceRefresh);
       case HomeSectionType.playlists:
         final playlistsSortBy = _prefs
             .get(UserPreferences.playlistsRowSortBy)
@@ -1894,10 +1895,24 @@ class HomeViewModel extends ChangeNotifier {
     }
   }
 
-  Future<List<HomeRow>> _loadLatestMediaRows() {
+  Future<List<HomeRow>> _loadLatestMediaRows(bool force) async {
+    List<AggregatedLibrary>? views;
+    Map<String, HomeRow>? snapshot;
+    if (PlatformDetection.isAndroid && PlatformDetection.isTV &&
+        SipflixLatestRows.supports(_client.serverType) && !_isOffline) {
+      views = await SipflixLatestRows.libraries(GetIt.instance<UserViewsRepository>());
+      final rows = await SipflixLatestRows.shared.load(_client, _prefs, views, force: force);
+      if (!_prefs.get(UserPreferences.mergeRecentRowsByType)) {
+        return rows.where((row) => row.items.isNotEmpty).toList();
+      }
+      snapshot = {for (final row in rows) row.id: row};
+    }
     return _loadRecentRows(
-      load: (lib, type) =>
-          _dataSource.loadLatestMedia(lib.id, lib.name, _serverId, type),
+      scopedViews: views,
+      load: (lib, type) async => snapshot == null
+          ? _dataSource.loadLatestMedia(lib.id, lib.name, _serverId, type)
+          : snapshot['latest_${lib.id}'] ?? HomeRow(
+              id: 'latest_${lib.id}', title: lib.name, rowType: HomeRowType.latestMedia),
       sortKey: (item) => _parseDate(item.rawData['DateCreated']),
       idPrefix: 'latest',
       rowType: HomeRowType.latestMedia,
@@ -1920,6 +1935,7 @@ class HomeViewModel extends ChangeNotifier {
   /// One row per library, or one row per media kind when the user has asked for
   /// libraries of a kind to be merged.
   Future<List<HomeRow>> _loadRecentRows({
+    List<AggregatedLibrary>? scopedViews,
     required Future<HomeRow> Function(AggregatedLibrary lib, String type) load,
     required DateTime? Function(AggregatedItem item) sortKey,
     required String idPrefix,
@@ -1937,7 +1953,7 @@ class HomeViewModel extends ChangeNotifier {
     final views = await viewsFuture;
     final Set<String> latestExcludes = await configFuture;
 
-    final filteredViews = views.where((lib) {
+    final filteredViews = scopedViews ?? views.where((lib) {
       final collectionType = lib.collectionType.toLowerCase();
       if (collectionType == 'playlists' ||
           collectionType == 'boxsets' ||

@@ -15,9 +15,16 @@ import '../models/home_row.dart';
 /// kept, so switching servers or changing the home layout invalidates it on the
 /// next read. All operations are best-effort and never throw to the caller.
 class HomeRowCacheStore {
-  static const _fileName = 'home_rows_cache.json';
+  HomeRowCacheStore()
+      : _fileName = 'home_rows_cache.json',
+        _maxAge = const Duration(days: 3);
 
-  static const _maxAge = Duration(days: 3);
+  HomeRowCacheStore.latest()
+      : _fileName = 'sipflix_latest_v1.json',
+        _maxAge = const Duration(minutes: 10);
+
+  final String _fileName;
+  final Duration _maxAge;
 
   /// Rows whose items are only true for the minutes they describe. Replaying
   /// them from disk paints programs that already ended.
@@ -110,6 +117,7 @@ class HomeRowCacheStore {
     'title': row.title,
     'rowType': row.rowType.name,
     'totalCount': row.totalCount,
+    'isAudio': row.isAudio,
     'items': row.items
         .map((i) => {'id': i.id, 'serverId': i.serverId, 'rawData': i.rawData})
         .toList(growable: false),
@@ -155,6 +163,7 @@ class HomeRowCacheStore {
       title: title,
       items: items,
       rowType: rowType,
+      isAudio: json['isAudio'] == true,
       totalCount: (json['totalCount'] as num?)?.toInt() ?? items.length,
       isLoading: false,
     );
